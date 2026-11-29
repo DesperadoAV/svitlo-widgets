@@ -480,9 +480,7 @@ function applyQueue(q, rows, ext) {
         const row = own
             ? resolveRow(`ext|${q}|${key}`, own.isLight, own.updatedText, EXT_STALE_ACCEPT_MS)
             : resolveRow(`${q}|${key}`, r[5]?.trim().toLowerCase() === 'y', r[8] || '');
-        // стовпчик J — напруга з лічильника в цьому будинку (пише основний бот, «⚡ Напруга на мапі»)
-        const volt = String(r[9] || '').trim().replace(/[<>&"]/g, '');
-        const html = `<b>${r[1]}</b>${r[2] ? `<br><i>${r[2]}</i>` : ''}<br>${row.isLight?'💡 Світло є':'🕯️ Світла немає'}${volt ? `<br>⚡ Напруга: <b>${volt}</b>` : ''}<br><small>Оновлено: ${row.updatedText}</small>`;
+        const html = `<b>${r[1]}</b>${r[2] ? `<br><i>${r[2]}</i>` : ''}<br>${row.isLight?'💡 Світло є':'🕯️ Світла немає'}<br><small>Оновлено: ${row.updatedText}</small>`;
 
         let m = current[key];
         if (!m) {
