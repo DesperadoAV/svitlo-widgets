@@ -38,6 +38,18 @@ function merge(rows) {                                  // [["08:00","12:00"],�
 const toMin = s => { const [h, m] = String(s).split(":").map(Number); return h * 60 + m; };
 const ivStr = l => l.map(x => x[0] + "-" + x[1]).join(",");
 const hm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+// що змінилось у графіку (хвилини): add — додали відключення, rem — скасували
+function ivDiff(o, n) {
+  const A = new Uint8Array(1440), B = new Uint8Array(1440), out = { add: [], rem: [] };
+  for (const [a, b] of o || []) A.fill(1, a, Math.min(b, 1440));
+  for (const [a, b] of n || []) B.fill(1, a, Math.min(b, 1440));
+  for (const [k, f] of [["add", m => B[m] && !A[m]], ["rem", m => A[m] && !B[m]]]) {
+    let st = -1;
+    for (let m = 0; m <= 1440; m++) { const y = m < 1440 && f(m); if (y && st < 0) st = m; if (!y && st >= 0) { out[k].push([st, m]); st = -1; } }
+  }
+  return out;
+}
+const spans = l => l.map(x => hm(x[0]) + "–" + hm(x[1])).join(", ");
 
 // ------------------------- база -------------------------
 let INIT = false;
@@ -135,9 +147,17 @@ function fromMain(env, j) {
   return {
     now: +j.now, d0: String(j.today || fmtDate(j.now)), d1: String(j.tomorrow || nextDayOf(j.now)), off: Number.isFinite(+j.kyiv_offset_min) ? +j.kyiv_offset_min : kyivOffMin(j.now),
     map: j.map || MAP_DEFAULT, site: String(env.SITE_URL || j.site || MAIN(env) + "/"),
-    queues: j.queues.filter(q => q && q.name).map(q => ({ name: String(q.name), state: st(q.state), since: +q.since || 0, today: ok(q.today), tomorrow: ok(q.tomorrow) })),
+    queues: j.queues.filter(q => q && q.name).map(q => ({ name: String(q.name), state: st(q.state), since: +q.since || 0, today: ok(q.today), tomorrow: ok(q.tomorrow), chg: chgOf(q.chg) })),
     notice: noticeOf(j.notice),
   };
+}
+// ✏️ що змінилось в останньому оновленні графіка (основний бот 4.7.7+): [сьогодні, завтра], кожне — { add, rem, at } або null
+function chgOf(c) {
+  if (!c || typeof c !== "object") return null;
+  const ok = l => Array.isArray(l) ? merge(l.filter(x => Array.isArray(x) && x.length === 2)) : [];
+  const one = x => x && typeof x === "object" && (Array.isArray(x.add) || Array.isArray(x.rem)) ? { add: ok(x.add), rem: ok(x.rem), at: +x.at || 0 } : null;
+  const r = [one(c.today), one(c.tomorrow)].map(x => x && (x.add.length || x.rem.length) ? x : null);
+  return r[0] || r[1] ? r : null;
 }
 // 📢 оголошення з адмін-бота (основний бот 4.1.0+): лише коли все на місці
 const noticeOf = n => n && +n.id && typeof n.text === "string" && n.text.trim() && Array.isArray(n.to) && +n.until > 0
@@ -170,11 +190,13 @@ async function snapshot(env, fresh) {
   }
 }
 // Дані для застосунку на телефоні (читабельний JSON)
+const tj = ([a, b]) => [hm(a), b >= 1440 ? "24:00" : hm(b)];
 function statusJson(S) {
   return {
     v: 1, now: S.now, today: S.d0, tomorrow: S.d1, kyiv_offset_min: S.off, map: S.map, site: S.site,
     queues: S.queues.map(x => ({ name: x.name, state: x.state === 1 ? "on" : x.state === 0 ? "off" : "unknown", since: x.since || null,
-      today: x.today && x.today.map(([a, b]) => [hm(a), b >= 1440 ? "24:00" : hm(b)]), tomorrow: x.tomorrow && x.tomorrow.map(([a, b]) => [hm(a), b >= 1440 ? "24:00" : hm(b)]) })),
+      today: x.today && x.today.map(([a, b]) => [hm(a), b >= 1440 ? "24:00" : hm(b)]), tomorrow: x.tomorrow && x.tomorrow.map(([a, b]) => [hm(a), b >= 1440 ? "24:00" : hm(b)]),
+      ...(x.chg ? { chg: Object.fromEntries(["today", "tomorrow"].map((k, i) => [k, x.chg[i] ? { add: x.chg[i].add.map(tj), rem: x.chg[i].rem.map(tj), at: x.chg[i].at || null } : null])) } : {}) })),
     notice: S.notice && S.notice.until > S.now ? S.notice : null,
   };
 }
@@ -291,10 +313,14 @@ function ivLines(l, nowMin) {
   if (!l.length) return "  └ 💡 відключень немає";
   return l.map(x => `  └ ⚫ ${span(x)}` + (nowMin >= x[0] && nowMin < x[1] ? "  ◀️ зараз" : "")).join("\n") + `\n  <i>без світла ${hours(total(l))}</i>`;
 }
+// ✏️ зміни графіка: «🟥 додали …», «🟩 скасували …» (у Telegram кольоровим може бути лише значок)
+const chgParts = c => [c.add.length ? "🟥 додали " + spans(c.add) : "", c.rem.length ? "🟩 скасували " + spans(c.rem) : ""].filter(Boolean);
+const whenCh = (at, S) => !at ? "" : (fmtDate(at) === fmtDate(S.now) ? "" : fmtDate(at).slice(0, 5) + " ") + "о " + fmtTime(at);
 function schedView(S, mine, d) {
   const nowMin = d ? -1 : Math.floor((S.now - kyivMidnight(S)) / 60000);
   const qs = mine.map(n => qOf(S, n)).filter(Boolean);
-  let text = `📅 <b>Графік на ${dayTitle(S, d)}</b>\n\n` + qs.map(q => `🏢 <b>Черга ${esc(q.name)}</b>\n` + ivLines(d ? q.tomorrow : q.today, nowMin)).join("\n\n");
+  let text = `📅 <b>Графік на ${dayTitle(S, d)}</b>\n\n` + qs.map(q => { const c = q.chg && q.chg[d];
+    return `🏢 <b>Черга ${esc(q.name)}</b>` + (c ? `  <i>✏️ змінено ${whenCh(c.at, S)}</i>` : "") + "\n" + ivLines(d ? q.tomorrow : q.today, nowMin) + (c ? "\n  " + chgParts(c).join(" · ") : ""); }).join("\n\n");
   if (d && qs.every(q => q.tomorrow === null)) text += "\n\n<i>Графік на завтра зазвичай з'являється ввечері. Щойно буде — бот надішле його (🔔 Сповіщення → 📅).</i>";
   return { text, reply_markup: { inline_keyboard: [
     [{ text: (d ? "" : "✅ ") + "Сьогодні", callback_data: "g:0" }, { text: (d ? "✅ " : "") + "Завтра", callback_data: "g:1" }],
@@ -594,6 +620,11 @@ async function schedEvents(env, S) {
   if (evs.length) await deliverSched(env, S, evs);
   return evs.map(e => "sched:" + e.q.name + (e.day ? ":завтра" : ":сьогодні"));
 }
+const fromKey = k => k ? k.split(",").map(x => x.split("-").map(Number)) : [];
+function wasLines(was, now) {                           // що змінилось порівняно з тим, що люди вже бачили
+  const c = ivDiff(fromKey(was), now || []), l = chgParts({ add: c.add, rem: c.rem }).map(x => x.replace(/^(🟥 додали|🟩 скасували) /, "$1: "));
+  return l.length ? "\n  " + l.join("\n  ") : `\n  <i>було: ${was === "" ? "без відключень" : spans(fromKey(was))}</i>`;
+}
 function schedMsg(S, evs) {                             // одне повідомлення на людину — про всі її черги разом
   const idx = n => names(S).indexOf(n), out = [];
   for (const day of [1, 0]) {
@@ -603,7 +634,7 @@ function schedMsg(S, evs) {                             // одне повідо
     const h = (allNew ? `📅 <b>З'явився графік на ${dw}</b>` : allCh ? `✏️ <b>Змінився графік на ${dw}</b>` : `📅 <b>Графік на ${dw}</b>`) + ` · ${dd.slice(0, 5)}, ${dayName(dd)}`;
     out.push(h + "\n\n" + l.map(e => `🏢 <b>Черга ${esc(e.q.name)}</b>` + (allNew || allCh ? "" : e.was === null ? " · новий" : " · змінено") + "\n" +
       ivLines(day ? e.q.tomorrow : e.q.today, -1) +
-      (e.was !== null ? `\n  <i>було: ${e.was === "" ? "без відключень" : e.was.split(",").map(x => x.split("-").map(Number).map(hm).join("–")).join(", ")}</i>` : "")).join("\n\n"));
+      (e.was !== null ? wasLines(e.was, day ? e.q.tomorrow : e.q.today) : "")).join("\n\n"));
   }
   return out.join("\n\n");
 }
@@ -611,7 +642,9 @@ async function deliverSched(env, S, evs) {
   for (const e of evs) {                               // застосунок (Firebase) і браузери — окремо по кожній черзі
     const l = e.day ? e.q.tomorrow : e.q.today, dw = e.day ? "завтра" : "сьогодні", dd = e.day ? S.d1 : S.d0;
     const title = e.was === null ? `📅 Черга ${e.q.name}: графік на ${dw}` : `✏️ Черга ${e.q.name}: змінився графік на ${dw}`;
-    const body = `${dd.slice(0, 5)}: ` + (l.length ? l.map(x => hm(x[0]) + "–" + hm(x[1])).join(", ") : "відключень немає");
+    const c = e.was !== null ? ivDiff(fromKey(e.was), l) : null;
+    const body = `${dd.slice(0, 5)}: ` + (l.length ? l.map(x => hm(x[0]) + "–" + hm(x[1])).join(", ") : "відключень немає") +
+      (c && (c.add.length || c.rem.length) ? " · " + [c.add.length ? "🟥 +" + spans(c.add) : "", c.rem.length ? "🟩 −" + spans(c.rem) : ""].filter(Boolean).join(" · ") : "");
     await webEnqueue(env, "sched", e.q.name, { kind: "sched", q: e.q.name, day: dd, d: e.day, title, body, tag: "s:" + e.q.name, url: "/#compare=" + encodeURIComponent(e.q.name) + "&d=" + e.day, at: Date.now() });
     if (env.FCM_SA) await fcmSend(env, topic("sched", e.q.name), { kind: "sched", q: e.q.name, day: dd, title, body, at: String(Date.now()) }, "43200s").catch(err => fcmErr(env, String(err && err.message || err)));
   }

@@ -21,7 +21,10 @@ final class Data {
     static final class Q {
         String name; int state; long since;        // state: 1 є світло, 0 немає, -1 немає даних
         int[][] today, tomorrow;                    // хвилини від початку доби; null — графіка немає
+        Chg chT, chM;                               // що змінилось в останньому оновленні графіка на сьогодні / завтра (null — не змінювали)
     }
+    /** Зміна графіка: add — додали відключення (червона рамка), rem — скасували (зелена); at — коли. */
+    static final class Chg { int[][] add, rem; long at; }
 
     long now; int off = 120; String map = DEFAULT_MAP, site = DEFAULT_SITE;
     final List<Q> qs = new ArrayList<>();
@@ -47,6 +50,8 @@ final class Data {
             q.since = x.isNull("since") ? 0 : x.optLong("since", 0);
             q.today = iv(x.optJSONArray("today"));
             q.tomorrow = iv(x.optJSONArray("tomorrow"));
+            JSONObject cg = x.optJSONObject("chg");
+            if (cg != null) { q.chT = chg(cg.optJSONObject("today")); q.chM = chg(cg.optJSONObject("tomorrow")); }
             d.qs.add(q);
         }
         return d;
@@ -56,6 +61,31 @@ final class Data {
         int[][] r = new int[a.length()][2];
         for (int i = 0; i < a.length(); i++) { JSONArray p = a.getJSONArray(i); r[i][0] = min(p.getString(0)); r[i][1] = min(p.getString(1)); }
         return r;
+    }
+    private static Chg chg(JSONObject o) {
+        if (o == null) return null;
+        try {
+            Chg c = new Chg();
+            c.add = iv(o.optJSONArray("add")); c.rem = iv(o.optJSONArray("rem"));
+            if (c.add == null) c.add = new int[0][]; if (c.rem == null) c.rem = new int[0][];
+            c.at = o.optLong("at", 0);
+            return c.add.length + c.rem.length > 0 ? c : null;
+        } catch (Exception e) { return null; }
+    }
+    /** «✏️ змінено о 14:20: + 18:00–20:00 · − 10:00–12:00» — додане червоним, скасоване зеленим. */
+    CharSequence chgText(Chg c, long nowMs) {
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder("✏️ змінено");
+        if (c.at > 0) b.append(kyivDay(c.at) == kyivDay(nowMs) ? " о " : " " + ddmm(c.at) + " о ").append(hm(c.at));
+        b.append(": ");
+        if (c.add.length > 0) part(b, "+ " + list(c.add), 0xFFFF6B6B);
+        if (c.add.length > 0 && c.rem.length > 0) b.append(" · ");
+        if (c.rem.length > 0) part(b, "− " + list(c.rem), 0xFF3DDC84);
+        return b;
+    }
+    private static void part(android.text.SpannableStringBuilder b, String t, int color) {
+        int s = b.length(); b.append(t);
+        b.setSpan(new android.text.style.ForegroundColorSpan(color), s, b.length(), 0);
+        b.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), s, b.length(), 0);
     }
     private static int min(String s) { String[] p = s.split(":"); return Integer.parseInt(p[0]) * 60 + Integer.parseInt(p[1]); }
 

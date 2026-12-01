@@ -175,5 +175,18 @@ if (process.env.MAIN_MJS) {
   chk("зі справжнім основним ботом: 3 черги, 6.1 без світла, 3.2 з графіком до 24:00", R.queues.length===3 && R.queues.find(q=>q.name==="6.1").state==="off" && JSON.stringify(R.queues.find(q=>q.name==="3.2").today)==='[["20:00","24:00"]]' && R.site==="https://svitlo-main.test/", JSON.stringify(R).slice(0,300));
   MAIN_FN=null;
 }
+// ✏️ що змінилось у графіку (основний бот 4.7.7+: chg) — у «📅 Графік» і в /status.json для застосунку
+{
+  const f32=FAKE.queues.find(q=>q.name==="3.2"), f61=FAKE.queues.find(q=>q.name==="6.1"), chAt=NOW-90*60000;
+  f32.chg={today:{add:[["20:00","24:00"]],rem:[["14:00","16:00"]],at:chAt},tomorrow:null}; f61.chg="сміття";
+  MAIN_FN=null; later(120000); r=await B("/status.json"); const C=await r.json(), c32=C.queues.find(q=>q.name==="3.2");
+  chk("/status.json: chg для 3.2 (24:00, час зміни); у 6.1 сміття — проігноровано; в інших — немає", c32.chg && JSON.stringify(c32.chg.today.add)==='[["20:00","24:00"]]' && JSON.stringify(c32.chg.today.rem)==='[["14:00","16:00"]]' && c32.chg.today.at===chAt && c32.chg.tomorrow===null && !("chg" in C.queues.find(q=>q.name==="6.1")) && !("chg" in C.queues.find(q=>q.name==="1.1")), JSON.stringify(c32.chg));
+  L=await tgp(555,"📅 Графік"); m=last(L,"sendMessage");
+  chk("«📅 Графік»: «✏️ змінено о …» біля черги і рядок «🟥 додали … · 🟩 скасували …»", m && /🏢 <b>Черга 3\.2<\/b>  <i>✏️ змінено о \d\d:\d\d<\/i>\n  └ ⚫/.test(m.b.text) && /<i>без світла [^<]*<\/i>\n  🟥 додали 20:00–24:00 · 🟩 скасували 14:00–16:00\n\n🏢 <b>Черга 6\.1/.test(m.b.text) && m.b.text.includes("🏢 <b>Черга 6.1</b>\n"), oneLine(m));
+  L=await cbk(555,"g:1"); e=last(L); chk("…на завтра змін не було — без позначок", e && !/✏️|🟥|🟩/.test(e.b.text), oneLine(e));
+  f32.chg={today:null,tomorrow:{add:[],rem:[["00:00","02:00"]],at:chAt-86400000}}; later(120000); await B("/status.json");
+  L=await cbk(555,"g:1"); e=last(L); chk("…змінили графік на завтра ще вчора — «змінено DD.MM о …»", e && /Черга 3\.2<\/b>  <i>✏️ змінено \d\d\.\d\d о \d\d:\d\d<\/i>/.test(e.b.text) && e.b.text.includes("🟩 скасували 00:00–02:00") && !e.b.text.includes("🟥"), oneLine(e));
+  delete f32.chg; delete f61.chg; later(120000); await B("/status.json");
+}
 console.log(errs.length?"\n❌ ПРОВАЛЕНО: "+errs.join("; "):"\nУСЕ ПРОЙДЕНО");
 if (errs.length) process.exit(1);

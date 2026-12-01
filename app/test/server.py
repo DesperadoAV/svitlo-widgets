@@ -30,6 +30,9 @@ class H(BaseHTTPRequestHandler):
                 "queues": [q("1.1", "on", 300, [["16:00", "20:00"]], [["10:00", "12:00"]]), q("2.1", "off", 95, [["14:00", "18:00"]], None),
                            q("3.1", "on", 300, [], None), q("3.2", "on", 300, [["08:00", "12:00"], ["20:00", "24:00"]], [["00:00", "04:00"], ["16:00", "20:00"]]),
                            q("4.1", "unknown", 0, None, None), q("6.1", "off", 95, [["14:00", "18:00"]], [])]}
+        # ✏️ що змінилось (основний бот 4.7.7+): 3.2 сьогодні — додали 20:00–22:00, скасували 12:00–14:00; 6.1 завтра — скасували 10:00–12:00
+        data["queues"][3]["chg"] = {"today": {"add": [["20:00", "22:00"]], "rem": [["12:00", "14:00"]], "at": now - 40 * 60000}, "tomorrow": None}
+        data["queues"][5]["chg"] = {"today": None, "tomorrow": {"add": [], "rem": [["10:00", "12:00"]], "at": now - 25 * 60000}}
         b = json.dumps(data, ensure_ascii=False).encode()
         self.send_response(200); self.send_header("content-type", "application/json; charset=utf-8"); self.send_header("content-length", str(len(b))); self.end_headers(); self.wfile.write(b)
     def log_message(self, *a): pass

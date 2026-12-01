@@ -71,6 +71,6 @@ public class PreviewActivity extends Activity {
             return;
         }
         CardsWidget.Plan p = d == null ? new CardsWidget.Plan() : CardsWidget.planFor(this, d, ID, all, h);
-        Log.i("SvitloPreview", "mode " + (CardsWidget.listMode() ? "list" : "fit") + " cards " + all.size() + " shown " + p.rows.size() + " hidden " + p.hidden + " expanded " + p.open + " tomorrow " + p.open2);
+        Log.i("SvitloPreview", "mode " + (CardsWidget.listMode() ? "list" : "fit") + " cards " + all.size() + " shown " + p.rows.size() + " hidden " + p.hidden + " expanded " + p.open + " tomorrow " + p.open2 + " chg " + p.ch0 + " " + p.ch1);
     }
 }

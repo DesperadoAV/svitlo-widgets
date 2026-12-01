@@ -11,6 +11,7 @@ import android.graphics.RectF;
  * Смужка графіка на добу: жовте — світло є, сірі відрізки — планові відключення (графіка немає — темна смужка), біла риска — «зараз».
  * «Як раніше» (вибір на головному екрані, як і на сайті): темна смужка з помаранчевими відключеннями.
  * Під смужкою — риски щогодини (біля 0·6·12·18·24 — довші) і години 0·6·12·18·24.
+ * Графік змінили — рамка навколо зміненого відрізка: червона — додали відключення, зелена — скасували (як на картинках у каналах).
  * Малюється в розмір, у якому її покаже віджет (ширина картки × 18 dp), — щоб цифри не розтягувались і не розмивались.
  */
 final class Bars {
@@ -18,20 +19,23 @@ final class Bars {
     static final int H_DP = 18;
     static final int YELLOW = 0xFFE3B81F, GREY = 0xFF5E6B78;      // світло є / відключення — як на сайті
     static final int TRACK = 0xFF2B3A48, ORANGE = 0xFFE8A33D;     // «як раніше»: темна смужка, помаранчеві відключення
+    static final int ADD = 0xFFE53935, REM = 0xFF2EBD5F;          // рамки змін: додали відключення / скасували
 
     /** Вибраний вигляд: true — «як раніше». */
     static boolean old(Context c) { return Data.prefs(c).getBoolean("bars_old", false); }
-    static Bitmap draw(Context c, int[][] iv, int nowMin, float wDp, float dens) { return draw(iv, nowMin, wDp, dens, old(c)); }
-    static Bitmap draw(int[][] iv, int nowMin, float wDp, float dens) { return draw(iv, nowMin, wDp, dens, false); }
+    static Bitmap draw(Context c, int[][] iv, int nowMin, float wDp, float dens) { return draw(iv, nowMin, wDp, dens, old(c), null); }
+    static Bitmap draw(Context c, int[][] iv, int nowMin, float wDp, float dens, Data.Chg ch) { return draw(iv, nowMin, wDp, dens, old(c), ch); }
+    static Bitmap draw(int[][] iv, int nowMin, float wDp, float dens) { return draw(iv, nowMin, wDp, dens, false, null); }
+    static Bitmap draw(int[][] iv, int nowMin, float wDp, float dens, boolean old) { return draw(iv, nowMin, wDp, dens, old, null); }
 
-    /** wDp — ширина смужки в dp, dens — щільність екрана, old — вигляд «як раніше». */
-    static Bitmap draw(int[][] iv, int nowMin, float wDp, float dens, boolean old) {
+    /** wDp — ширина смужки в dp, dens — щільність екрана, old — вигляд «як раніше», ch — що змінилось (рамки) або null. */
+    static Bitmap draw(int[][] iv, int nowMin, float wDp, float dens, boolean old, Data.Chg ch) {
         int W = Math.max(200, Math.min(1400, Math.round(wDp * dens))), H = Math.max(24, Math.round(H_DP * dens));
         float d = H / (float) H_DP;                                   // пікселів на dp у самій картинці
         Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        float top = 1f * d, bh = 6f * d, r = bh / 2;
+        float top = 1.6f * d, bh = 5.6f * d, r = bh / 2;              // над і під смужкою — місце для рамок змін
         RectF track = new RectF(0, top, W, top + bh);
         p.setColor(iv != null && !old ? YELLOW : TRACK);              // графік відомий — увесь день жовтий (світло), інакше — нейтральна
         c.drawRoundRect(track, r, r, p);
@@ -44,12 +48,22 @@ final class Bars {
         p.setColor(iv != null && !old ? 0x38000000 : 0x44FFFFFF);     // ледь помітні позначки 6, 12, 18
         for (int h = 6; h < 24; h += 6) c.drawRect(h * W / 24f - 0.5f * d, top, h * W / 24f + 0.5f * d, top + bh, p);
         c.restore();
+        if (iv != null && ch != null) {                               // рамки змін — трохи ширші за смужку
+            Paint f = new Paint(Paint.ANTI_ALIAS_FLAG); f.setStyle(Paint.Style.STROKE); f.setStrokeWidth(1.5f * d);
+            for (int k = 0; k < 2; k++) {
+                int[][] l = k == 0 ? ch.add : ch.rem; f.setColor(k == 0 ? ADD : REM);
+                if (l != null) for (int[] x : l) {
+                    float x0 = x[0] * W / 1440f + 0.75f * d, x1 = Math.max(x0 + 2f * d, Math.min(1440, x[1]) * W / 1440f - 0.75f * d);
+                    c.drawRoundRect(new RectF(x0, top - 0.85f * d, x1, top + bh + 0.85f * d), 2f * d, 2f * d, f);
+                }
+            }
+        }
         p.setColor(0xFF8B9BB4);                                       // риски годин: щогодини коротка, біля підписів — довша
-        float ty = top + bh + 0.4f * d;
+        float ty = top + bh + 1.9f * d;
         for (int h = 0; h <= 24; h++) {
             boolean big = h % 6 == 0; float tw = (big ? 1.1f : 0.8f) * d, x = Math.max(tw / 2, Math.min(W - tw / 2, h * W / 24f));
             p.setAlpha(big ? 255 : 150);
-            c.drawRect(x - tw / 2, ty, x + tw / 2, ty + (big ? 2.3f : 1.6f) * d, p);   // не торкаються цифр
+            c.drawRect(x - tw / 2, ty, x + tw / 2, ty + (big ? 1.9f : 1.3f) * d, p);   // не торкаються цифр
         }
         p.setAlpha(255);
         if (nowMin >= 0 && old) { p.setColor(0xFFFFFFFF); float x = nowMin * W / 1440f; c.drawRoundRect(new RectF(x - 1.5f * d, 0, x + 1.5f * d, top + bh + 1.5f * d), d, d, p); }
@@ -58,11 +72,11 @@ final class Bars {
             p.setColor(0xFF17212B); c.drawRoundRect(new RectF(x - 2.3f * d, 0, x + 2.3f * d, top + bh + 1.9f * d), 1.4f * d, 1.4f * d, p);
             p.setColor(0xFFFFFFFF); c.drawRoundRect(new RectF(x - 1.3f * d, 0.4f * d, x + 1.3f * d, top + bh + 1.3f * d), d, d, p);
         }
-        p.setColor(0xFF8B9BB4); p.setTextSize(9f * d);
+        p.setColor(0xFF8B9BB4); p.setTextSize(8.6f * d);
         for (int h = 0; h <= 24; h += 6) {                            // 0 — з лівого краю, 24 — з правого, решта — по центру позначки
             String t = String.valueOf(h);
             float tw = p.measureText(t), x = h * W / 24f - tw / 2;
-            c.drawText(t, Math.max(0, Math.min(W - tw, x)), H - 0.8f * d, p);
+            c.drawText(t, Math.max(0, Math.min(W - tw, x)), H - 0.5f * d, p);
         }
         return b;
     }
