@@ -1,0 +1,200 @@
+12-01 21:57:34.369  9022  9022 V GraphicsEnvironment: ANGLE Developer option for 'ua.svitlo.widget' set to: 'default'
+12-01 21:57:34.369  9022  9022 V GraphicsEnvironment: ANGLE GameManagerService for ua.svitlo.widget: false
+12-01 21:57:34.404  9022  9022 W a.svitlo.widget: Entry not found
+12-01 21:57:34.453  9022  9056 I cr_VariationsUtils: Failed reading seed file "/data/user/0/ua.svitlo.widget/app_webview/variations_seed_new"
+12-01 21:57:34.478   483   517 I ActivityManager: Start proc 9059:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i3 for  {ua.svitlo.widget/org.chromium.content.app.SandboxedProcessService0:0}
+12-01 21:57:34.611   483  1053 D ConnectivityService: requestNetwork for uid/pid:10174/9022 activeRequest: null callbackRequest: 164 [NetworkRequest [ REQUEST id=165, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-01 21:57:34.612   483   691 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=165, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:57:34.612   483   691 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=165, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:57:34.613   483   691 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=165, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:57:34.613   483   691 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=165, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:57:34.663  9022  9022 I SvitloNotify: topics [news, w_3.2, q_3.2]
+12-01 21:57:34.704   483  2329 D CoreBackPreview: Window{8ce0d u0 ua.svitlo.widget/ua.svitlo.widget.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2e1f22f, mPriority=0}
+12-01 21:57:34.901  9022  9120 I SvitloMain: bars old
+12-01 21:57:34.965   483   505 I ActivityTaskManager: Displayed ua.svitlo.widget/.MainActivity: +652ms
+12-01 21:57:34.984   483  2046 D CoreBackPreview: Window{3b3bec6 u0 Splash Screen ua.svitlo.widget EXITING}: Setting back callback null
+12-01 21:57:34.984   483  2329 W InputManager-JNI: Input channel object '3b3bec6 Splash Screen ua.svitlo.widget (client)' was disposed without first being removed with the input manager!
+12-01 21:57:34.989  1489  1489 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=ua.svitlo.widget fieldId=-1 fieldName=null extras=null}, false)
+12-01 21:57:36.727  9022  9022 I SvitloMain: web_y 95 statusbar 24 OK
+12-01 21:57:41.033   483  2329 I ActivityManager: Force stopping ua.svitlo.widget appid=10174 user=0: from pid 9145
+12-01 21:57:41.034   483  2329 I ActivityManager: Killing 9022:ua.svitlo.widget/u0a174 (adj 0): stop ua.svitlo.widget due to from pid 9145
+12-01 21:57:41.049   483  2329 W ActivityTaskManager: Force removing ActivityRecord{750325 u0 ua.svitlo.widget/.MainActivity} t37 f}}: app died, no saved state
+12-01 21:57:41.050   483  2329 W InputManager-JNI: Input channel object '8ce0d ua.svitlo.widget/ua.svitlo.widget.MainActivity (client)' was disposed without first being removed with the input manager!
+12-01 21:57:41.066   483   698 D ConnectivityService: releasing NetworkRequest [ REQUEST id=165, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ] (release request)
+12-01 21:57:41.068   975   975 D CarrierSvcBindHelper: onHandleForceStop: [ua.svitlo.widget]
+12-01 21:57:41.091   483  2334 V ActivityManager: Got obituary of 9022:ua.svitlo.widget
+12-01 21:57:41.311   483  2329 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.CompareActivity (has extras)} from uid 2000
+12-01 21:57:41.321   483  2001 D CoreBackPreview: Window{4161363 u0 Splash Screen ua.svitlo.widget}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3399819, mPriority=0}
+12-01 21:57:41.327   483   517 I ActivityManager: Start proc 9153:ua.svitlo.widget/u0a174 for next-top-activity {ua.svitlo.widget/ua.svitlo.widget.CompareActivity}
+12-01 21:57:41.339  9153  9153 I a.svitlo.widget: Using CollectorTypeCC GC.
+12-01 21:57:41.340  9153  9153 W a.svitlo.widget: Unexpected CPU variant for x86: x86_64.
+12-01 21:57:41.340  9153  9153 W a.svitlo.widget: Known variants: atom, sandybridge, silvermont, kabylake, default
+12-01 21:57:41.367  9153  9153 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~6ntuLbmwB2JtXZ1STV6i7Q==/ua.svitlo.widget-R3Y_xZgvXfBRA-W4oyIB2A==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~6ntuLbmwB2JtXZ1STV6i7Q==/ua.svitlo.widget-R3Y_xZgvXfBRA-W4oyIB2A==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/ua.svitlo.widget
+12-01 21:57:41.369  9153  9153 V GraphicsEnvironment: ANGLE Developer option for 'ua.svitlo.widget' set to: 'default'
+12-01 21:57:41.370  9153  9153 V GraphicsEnvironment: ANGLE GameManagerService for ua.svitlo.widget: false
+12-01 21:57:41.398  9153  9153 I SvitloCompare: compare d0 [3.2, 6.1] segs 6 alloff 0 known 2 bars old
+12-01 21:57:41.404   483  2239 D CoreBackPreview: Window{ebc10c1 u0 ua.svitlo.widget/ua.svitlo.widget.CompareActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d350fa7, mPriority=0}
+12-01 21:57:41.852   483   505 I ActivityTaskManager: Displayed ua.svitlo.widget/.CompareActivity: +539ms
+12-01 21:57:41.870   483  2334 W InputManager-JNI: Input channel object '4161363 Splash Screen ua.svitlo.widget (client)' was disposed without first being removed with the input manager!
+12-01 21:57:41.870  1489  1489 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=ua.svitlo.widget fieldId=-1 fieldName=null extras=null}, false)
+12-01 21:57:41.874   483  1053 D CoreBackPreview: Window{4161363 u0 Splash Screen ua.svitlo.widget EXITING}: Setting back callback null
+12-01 21:57:48.242   483  2334 I ActivityManager: Force stopping ua.svitlo.widget appid=10174 user=0: from pid 9215
+12-01 21:57:48.242   483  2334 I ActivityManager: Killing 9153:ua.svitlo.widget/u0a174 (adj 700): stop ua.svitlo.widget due to from pid 9215
+12-01 21:57:48.243   483  2334 W ActivityTaskManager: Force removing ActivityRecord{d5a33f4 u0 ua.svitlo.widget/.CompareActivity} t38 f}}: app died, no saved state
+12-01 21:57:48.243   483  2334 W InputManager-JNI: Input channel object 'ebc10c1 ua.svitlo.widget/ua.svitlo.widget.CompareActivity (client)' was disposed without first being removed with the input manager!
+12-01 21:57:48.243   483   515 W UsageStatsService: Unexpected activity event reported! (ua.svitlo.widget/ua.svitlo.widget.CompareActivity event : 23 instanceId : 34808263)
+12-01 21:57:48.251   483  2239 V ActivityManager: Got obituary of 9153:ua.svitlo.widget
+12-01 21:57:48.252   975   975 D CarrierSvcBindHelper: onHandleForceStop: [ua.svitlo.widget]
+12-01 21:57:48.501   483  2334 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.MainActivity (has extras)} from uid 2000
+12-01 21:57:48.517   483  2239 D CoreBackPreview: Window{5812703 u0 Splash Screen ua.svitlo.widget}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@71f0fe, mPriority=0}
+12-01 21:57:48.522   483   517 I ActivityManager: Start proc 9218:ua.svitlo.widget/u0a174 for next-top-activity {ua.svitlo.widget/ua.svitlo.widget.MainActivity}
+12-01 21:57:48.525  9218  9218 I a.svitlo.widget: Using CollectorTypeCC GC.
+12-01 21:57:48.525  9218  9218 W a.svitlo.widget: Unexpected CPU variant for x86: x86_64.
+12-01 21:57:48.525  9218  9218 W a.svitlo.widget: Known variants: atom, sandybridge, silvermont, kabylake, default
+12-01 21:57:48.552  9218  9218 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~6ntuLbmwB2JtXZ1STV6i7Q==/ua.svitlo.widget-R3Y_xZgvXfBRA-W4oyIB2A==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~6ntuLbmwB2JtXZ1STV6i7Q==/ua.svitlo.widget-R3Y_xZgvXfBRA-W4oyIB2A==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/ua.svitlo.widget
+12-01 21:57:48.554  9218  9218 V GraphicsEnvironment: ANGLE Developer option for 'ua.svitlo.widget' set to: 'default'
+12-01 21:57:48.554  9218  9218 V GraphicsEnvironment: ANGLE GameManagerService for ua.svitlo.widget: false
+12-01 21:57:48.584  9218  9218 W a.svitlo.widget: Entry not found
+12-01 21:57:48.605  9218  9253 I cr_VariationsUtils: Failed reading seed file "/data/user/0/ua.svitlo.widget/app_webview/variations_seed_new"
+12-01 21:57:48.616   483   517 I ActivityManager: Start proc 9256:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i4 for  {ua.svitlo.widget/org.chromium.content.app.SandboxedProcessService0:0}
+12-01 21:57:48.657  9218  9269 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/ua.svitlo.widget/cache/WebView/Default/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+12-01 21:57:48.664   483  1055 D ConnectivityService: requestNetwork for uid/pid:10174/9218 activeRequest: null callbackRequest: 167 [NetworkRequest [ REQUEST id=168, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-01 21:57:48.665   483   691 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=168, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:57:48.665   483   691 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=168, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:57:48.665   483   691 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=168, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:57:48.665   483   691 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=168, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:57:48.682  9218  9218 I SvitloNotify: topics [news, w_3.2, q_3.2]
+12-01 21:57:48.694   483  1055 D CoreBackPreview: Window{1ee557a u0 ua.svitlo.widget/ua.svitlo.widget.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@93c8988, mPriority=0}
+12-01 21:57:48.743  9218  9312 I SvitloMain: bars new
+12-01 21:57:49.114   483   505 I ActivityTaskManager: Displayed ua.svitlo.widget/.MainActivity: +611ms
+12-01 21:57:49.136   483  2334 D CoreBackPreview: Window{5812703 u0 Splash Screen ua.svitlo.widget EXITING}: Setting back callback null
+12-01 21:57:49.137   483  2265 W InputManager-JNI: Input channel object '5812703 Splash Screen ua.svitlo.widget (client)' was disposed without first being removed with the input manager!
+12-01 21:57:49.141  1489  1489 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=ua.svitlo.widget fieldId=-1 fieldName=null extras=null}, false)
+12-01 21:57:50.761  9218  9218 I SvitloMain: web_y 95 statusbar 24 OK
+12-01 21:57:55.158   483  2193 I ActivityManager: Force stopping ua.svitlo.widget appid=10174 user=0: from pid 9330
+12-01 21:57:55.159   483  2193 I ActivityManager: Killing 9218:ua.svitlo.widget/u0a174 (adj 0): stop ua.svitlo.widget due to from pid 9330
+12-01 21:57:55.159   483  2193 W ActivityTaskManager: Force removing ActivityRecord{ba469bd u0 ua.svitlo.widget/.MainActivity} t39 f}}: app died, no saved state
+12-01 21:57:55.167   483  2193 W InputManager-JNI: Input channel object '1ee557a ua.svitlo.widget/ua.svitlo.widget.MainActivity (client)' was disposed without first being removed with the input manager!
+12-01 21:57:55.183   483   698 D ConnectivityService: releasing NetworkRequest [ REQUEST id=168, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ] (release request)
+12-01 21:57:55.191   483  2332 V ActivityManager: Got obituary of 9218:ua.svitlo.widget
+12-01 21:57:55.197   975   975 D CarrierSvcBindHelper: onHandleForceStop: [ua.svitlo.widget]
+12-01 21:57:55.426   483  2193 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.CompareActivity (has extras)} from uid 2000
+12-01 21:57:55.441   483  2046 D CoreBackPreview: Window{b7217f2 u0 Splash Screen ua.svitlo.widget}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3337cc0, mPriority=0}
+12-01 21:57:55.441   483   517 I ActivityManager: Start proc 9338:ua.svitlo.widget/u0a174 for next-top-activity {ua.svitlo.widget/ua.svitlo.widget.CompareActivity}
+12-01 21:57:55.443  9338  9338 I a.svitlo.widget: Using CollectorTypeCC GC.
+12-01 21:57:55.443  9338  9338 W a.svitlo.widget: Unexpected CPU variant for x86: x86_64.
+12-01 21:57:55.443  9338  9338 W a.svitlo.widget: Known variants: atom, sandybridge, silvermont, kabylake, default
+12-01 21:57:55.468  9338  9338 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~6ntuLbmwB2JtXZ1STV6i7Q==/ua.svitlo.widget-R3Y_xZgvXfBRA-W4oyIB2A==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~6ntuLbmwB2JtXZ1STV6i7Q==/ua.svitlo.widget-R3Y_xZgvXfBRA-W4oyIB2A==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/ua.svitlo.widget
+12-01 21:57:55.471  9338  9338 V GraphicsEnvironment: ANGLE Developer option for 'ua.svitlo.widget' set to: 'default'
+12-01 21:57:55.471  9338  9338 V GraphicsEnvironment: ANGLE GameManagerService for ua.svitlo.widget: false
+12-01 21:57:55.500  9338  9338 I SvitloCompare: compare d0 [3.2, 6.1] segs 6 alloff 0 known 2 bars new
+12-01 21:57:55.507   483  1636 D CoreBackPreview: Window{e7820ab u0 ua.svitlo.widget/ua.svitlo.widget.CompareActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8fe5aa1, mPriority=0}
+12-01 21:57:55.951   483   505 I ActivityTaskManager: Displayed ua.svitlo.widget/.CompareActivity: +523ms
+12-01 21:57:55.970   483  2334 W InputManager-JNI: Input channel object 'b7217f2 Splash Screen ua.svitlo.widget (client)' was disposed without first being removed with the input manager!
+12-01 21:57:55.971   483  1055 D CoreBackPreview: Window{b7217f2 u0 Splash Screen ua.svitlo.widget EXITING}: Setting back callback null
+12-01 21:57:55.973  1489  1489 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=ua.svitlo.widget fieldId=-1 fieldName=null extras=null}, false)
+12-01 21:57:59.151   483  1055 W InputManager-JNI: Input channel object 'e7820ab ua.svitlo.widget/ua.svitlo.widget.CompareActivity (client)' was disposed without first being removed with the input manager!
+12-01 21:57:59.157   483  2046 E WindowManager: setOnBackInvokedCallback(): No window state for package:ua.svitlo.widget
+12-01 21:58:00.132   483   852 I ActivityManager: Force stopping ua.svitlo.widget appid=10174 user=0: from pid 9403
+12-01 21:58:00.132   483   852 I ActivityManager: Killing 9338:ua.svitlo.widget/u0a174 (adj 900): stop ua.svitlo.widget due to from pid 9403
+12-01 21:58:00.137   975   975 D CarrierSvcBindHelper: onHandleForceStop: [ua.svitlo.widget]
+12-01 21:58:00.140   483  1055 V ActivityManager: Got obituary of 9338:ua.svitlo.widget
+12-01 21:58:00.387   483   852 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.MainActivity (has extras)} from uid 2000
+12-01 21:58:00.394   483  1055 D CoreBackPreview: Window{47112f8 u0 Splash Screen ua.svitlo.widget}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c960e36, mPriority=0}
+12-01 21:58:00.408   483   517 I ActivityManager: Start proc 9407:ua.svitlo.widget/u0a174 for next-top-activity {ua.svitlo.widget/ua.svitlo.widget.MainActivity}
+12-01 21:58:00.413  9407  9407 I a.svitlo.widget: Using CollectorTypeCC GC.
+12-01 21:58:00.413  9407  9407 W a.svitlo.widget: Unexpected CPU variant for x86: x86_64.
+12-01 21:58:00.413  9407  9407 W a.svitlo.widget: Known variants: atom, sandybridge, silvermont, kabylake, default
+12-01 21:58:00.435  9407  9407 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~6ntuLbmwB2JtXZ1STV6i7Q==/ua.svitlo.widget-R3Y_xZgvXfBRA-W4oyIB2A==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~6ntuLbmwB2JtXZ1STV6i7Q==/ua.svitlo.widget-R3Y_xZgvXfBRA-W4oyIB2A==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/ua.svitlo.widget
+12-01 21:58:00.438  9407  9407 V GraphicsEnvironment: ANGLE Developer option for 'ua.svitlo.widget' set to: 'default'
+12-01 21:58:00.438  9407  9407 V GraphicsEnvironment: ANGLE GameManagerService for ua.svitlo.widget: false
+12-01 21:58:00.461  9407  9407 W a.svitlo.widget: Entry not found
+12-01 21:58:00.483  9407  9440 I cr_VariationsUtils: Failed reading seed file "/data/user/0/ua.svitlo.widget/app_webview/variations_seed_new"
+12-01 21:58:00.494   483   517 I ActivityManager: Start proc 9444:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i5 for  {ua.svitlo.widget/org.chromium.content.app.SandboxedProcessService0:0}
+12-01 21:58:00.541  9407  9465 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/ua.svitlo.widget/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+12-01 21:58:00.542  9407  9465 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/ua.svitlo.widget/cache/WebView/Default/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+12-01 21:58:00.548   483  1055 D ConnectivityService: requestNetwork for uid/pid:10174/9407 activeRequest: null callbackRequest: 170 [NetworkRequest [ REQUEST id=171, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-01 21:58:00.549   483   691 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=171, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:58:00.549   483   691 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=171, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:58:00.549   483   691 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=171, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:58:00.550   483   691 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=171, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:58:00.569  9407  9407 I SvitloNotify: topics [news, w_3.2, q_3.2]
+12-01 21:58:00.586   483  1071 D CoreBackPreview: Window{b144df5 u0 ua.svitlo.widget/ua.svitlo.widget.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@51f71fb, mPriority=0}
+12-01 21:58:00.933   483   505 I ActivityTaskManager: Displayed ua.svitlo.widget/.MainActivity: +545ms
+12-01 21:58:00.960   483  1055 D CoreBackPreview: Window{47112f8 u0 Splash Screen ua.svitlo.widget EXITING}: Setting back callback null
+12-01 21:58:00.960   483   852 W InputManager-JNI: Input channel object '47112f8 Splash Screen ua.svitlo.widget (client)' was disposed without first being removed with the input manager!
+12-01 21:58:00.968  1489  1489 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=ua.svitlo.widget fieldId=-1 fieldName=null extras=null}, false)
+12-01 21:58:00.993  9407  9511 I SvitloNotify: topics [news, w_3.2, w_6.1, q_3.2, q_6.1]
+12-01 21:58:00.993  9407  9511 I SvitloMain: notify save [3.2, 6.1] warn true sched false
+12-01 21:58:02.600  9407  9407 I SvitloMain: web_y 95 statusbar 24 OK
+12-01 21:58:07.028   483  1636 I ActivityManager: Force stopping ua.svitlo.widget appid=10174 user=0: from pid 9531
+12-01 21:58:07.029   483  1636 I ActivityManager: Killing 9407:ua.svitlo.widget/u0a174 (adj 0): stop ua.svitlo.widget due to from pid 9531
+12-01 21:58:07.030   483  1636 W ActivityTaskManager: Force removing ActivityRecord{b5056a u0 ua.svitlo.widget/.MainActivity} t41 f}}: app died, no saved state
+12-01 21:58:07.038   483  1636 W InputManager-JNI: Input channel object 'b144df5 ua.svitlo.widget/ua.svitlo.widget.MainActivity (client)' was disposed without first being removed with the input manager!
+12-01 21:58:07.040   483   698 D ConnectivityService: releasing NetworkRequest [ REQUEST id=171, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ] (release request)
+12-01 21:58:07.059   483  1071 V ActivityManager: Got obituary of 9407:ua.svitlo.widget
+12-01 21:58:07.062   975   975 D CarrierSvcBindHelper: onHandleForceStop: [ua.svitlo.widget]
+12-01 21:58:07.308   483  1636 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.MainActivity (has extras)} from uid 2000
+12-01 21:58:07.324   483   517 I ActivityManager: Start proc 9539:ua.svitlo.widget/u0a174 for next-top-activity {ua.svitlo.widget/ua.svitlo.widget.MainActivity}
+12-01 21:58:07.326  9539  9539 I a.svitlo.widget: Using CollectorTypeCC GC.
+12-01 21:58:07.327  9539  9539 W a.svitlo.widget: Unexpected CPU variant for x86: x86_64.
+12-01 21:58:07.327  9539  9539 W a.svitlo.widget: Known variants: atom, sandybridge, silvermont, kabylake, default
+12-01 21:58:07.328   483   811 D CoreBackPreview: Window{63b80ac u0 Splash Screen ua.svitlo.widget}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@283550a, mPriority=0}
+12-01 21:58:07.386  9539  9539 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~6ntuLbmwB2JtXZ1STV6i7Q==/ua.svitlo.widget-R3Y_xZgvXfBRA-W4oyIB2A==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~6ntuLbmwB2JtXZ1STV6i7Q==/ua.svitlo.widget-R3Y_xZgvXfBRA-W4oyIB2A==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/ua.svitlo.widget
+12-01 21:58:07.389  9539  9539 V GraphicsEnvironment: ANGLE Developer option for 'ua.svitlo.widget' set to: 'default'
+12-01 21:58:07.389  9539  9539 V GraphicsEnvironment: ANGLE GameManagerService for ua.svitlo.widget: false
+12-01 21:58:07.412  9539  9539 W a.svitlo.widget: Entry not found
+12-01 21:58:07.438  9539  9573 I cr_VariationsUtils: Failed reading seed file "/data/user/0/ua.svitlo.widget/app_webview/variations_seed_new"
+12-01 21:58:07.452   483   517 I ActivityManager: Start proc 9576:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i6 for  {ua.svitlo.widget/org.chromium.content.app.SandboxedProcessService0:0}
+12-01 21:58:07.496  9539  9592 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/ua.svitlo.widget/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+12-01 21:58:07.503   483  1055 D ConnectivityService: requestNetwork for uid/pid:10174/9539 activeRequest: null callbackRequest: 173 [NetworkRequest [ REQUEST id=174, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-01 21:58:07.505   483   691 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=174, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:58:07.505   483   691 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=174, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:58:07.505   483   691 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=174, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:58:07.505   483   691 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=174, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:58:07.530  9539  9539 I SvitloNotify: topics [news, w_3.2, w_6.1, q_3.2, q_6.1]
+12-01 21:58:07.548   483   748 D CoreBackPreview: Window{4fd2f88 u0 ua.svitlo.widget/ua.svitlo.widget.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@25c6546, mPriority=0}
+12-01 21:58:07.740   483   505 I ActivityTaskManager: Displayed ua.svitlo.widget/.MainActivity: +430ms
+12-01 21:58:07.751   483   748 W InputManager-JNI: Input channel object '63b80ac Splash Screen ua.svitlo.widget (client)' was disposed without first being removed with the input manager!
+12-01 21:58:07.752   483  1055 D CoreBackPreview: Window{63b80ac u0 Splash Screen ua.svitlo.widget EXITING}: Setting back callback null
+12-01 21:58:07.789  1489  1489 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=ua.svitlo.widget fieldId=-1 fieldName=null extras=null}, false)
+12-01 21:58:09.567  9539  9539 I SvitloMain: web_y 95 statusbar 24 OK
+12-01 21:58:12.819   483   811 I ActivityManager: Force stopping ua.svitlo.widget appid=10174 user=0: from pid 9655
+12-01 21:58:12.820   483   811 I ActivityManager: Killing 9539:ua.svitlo.widget/u0a174 (adj 0): stop ua.svitlo.widget due to from pid 9655
+12-01 21:58:12.821   483   811 W ActivityTaskManager: Force removing ActivityRecord{ab16503 u0 ua.svitlo.widget/.MainActivity} t42 f}}: app died, no saved state
+12-01 21:58:12.822   483   811 W InputManager-JNI: Input channel object '4fd2f88 ua.svitlo.widget/ua.svitlo.widget.MainActivity (client)' was disposed without first being removed with the input manager!
+12-01 21:58:12.833   975   975 D CarrierSvcBindHelper: onHandleForceStop: [ua.svitlo.widget]
+12-01 21:58:12.842   483   698 D ConnectivityService: releasing NetworkRequest [ REQUEST id=174, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ] (release request)
+12-01 21:58:12.858   483  1975 V ActivityManager: Got obituary of 9539:ua.svitlo.widget
+12-01 21:58:13.084   483   811 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.MainActivity (has extras)} from uid 2000
+12-01 21:58:13.102   483   517 I ActivityManager: Start proc 9663:ua.svitlo.widget/u0a174 for next-top-activity {ua.svitlo.widget/ua.svitlo.widget.MainActivity}
+12-01 21:58:13.104   483   502 D CoreBackPreview: Window{515e94a u0 Splash Screen ua.svitlo.widget}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d0349d8, mPriority=0}
+12-01 21:58:13.106  9663  9663 I a.svitlo.widget: Using CollectorTypeCC GC.
+12-01 21:58:13.107  9663  9663 W a.svitlo.widget: Unexpected CPU variant for x86: x86_64.
+12-01 21:58:13.107  9663  9663 W a.svitlo.widget: Known variants: atom, sandybridge, silvermont, kabylake, default
+12-01 21:58:13.127  9663  9663 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~6ntuLbmwB2JtXZ1STV6i7Q==/ua.svitlo.widget-R3Y_xZgvXfBRA-W4oyIB2A==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~6ntuLbmwB2JtXZ1STV6i7Q==/ua.svitlo.widget-R3Y_xZgvXfBRA-W4oyIB2A==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/ua.svitlo.widget
+12-01 21:58:13.138  9663  9663 V GraphicsEnvironment: ANGLE Developer option for 'ua.svitlo.widget' set to: 'default'
+12-01 21:58:13.138  9663  9663 V GraphicsEnvironment: ANGLE GameManagerService for ua.svitlo.widget: false
+12-01 21:58:13.173  9663  9663 W a.svitlo.widget: Entry not found
+12-01 21:58:13.189  9663  9698 I cr_VariationsUtils: Failed reading seed file "/data/user/0/ua.svitlo.widget/app_webview/variations_seed_new"
+12-01 21:58:13.203   483   517 I ActivityManager: Start proc 9701:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i7 for  {ua.svitlo.widget/org.chromium.content.app.SandboxedProcessService0:0}
+12-01 21:58:13.234  9663  9724 E chromium: [ERROR:simple_backend_impl.cc(749)] Simple Cache Backend: cache directory inaccessible right after creation; path: /data/user/0/ua.svitlo.widget/cache/WebView/Default/HTTP Cache/Code Cache/js
+12-01 21:58:13.234  9663  9725 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/ua.svitlo.widget/cache/WebView/Default/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+12-01 21:58:13.249   483   502 D ConnectivityService: requestNetwork for uid/pid:10174/9663 activeRequest: null callbackRequest: 176 [NetworkRequest [ REQUEST id=177, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-01 21:58:13.250   483   691 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=177, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:58:13.250   483   691 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=177, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:58:13.251   483   691 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=177, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:58:13.251   483   691 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=177, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: ua.svitlo.widget UnderlyingNetworks: Null] ]
+12-01 21:58:13.269  9663  9663 I SvitloNotify: topics [news, w_3.2, w_6.1, q_3.2, q_6.1]
+12-01 21:58:13.290   483  1975 D CoreBackPreview: Window{7dccd86 u0 ua.svitlo.widget/ua.svitlo.widget.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@bdafe74, mPriority=0}
+12-01 21:58:13.403  9663  9760 I SvitloMain: refresh widget
+12-01 21:58:13.727   483   505 I ActivityTaskManager: Displayed ua.svitlo.widget/.MainActivity: +641ms
+12-01 21:58:13.737   483   502 W InputManager-JNI: Input channel object '515e94a Splash Screen ua.svitlo.widget (client)' was disposed without first being removed with the input manager!
+12-01 21:58:13.738   483  1975 D CoreBackPreview: Window{515e94a u0 Splash Screen ua.svitlo.widget EXITING}: Setting back callback null
+12-01 21:58:13.742  9663  9663 I SvitloMain: addWidget pin
+12-01 21:58:13.760  9663  9762 I SvitloMain: refresh widget ok
+12-01 21:58:13.767  1489  1489 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=ua.svitlo.widget fieldId=-1 fieldName=null extras=null}, false)
+12-01 21:58:13.790   998   998 D b/267448330: provider: ComponentInfo{ua.svitlo.widget/ua.svitlo.widget.CardsWidget}, paddedSizes: [216.0x228.0, 396.0x137.0], getMinMaxSizes: Rect(216, 137 - 396, 228)
+12-01 21:58:15.311  9663  9663 I SvitloMain: web_y 95 statusbar 24 OK
+12-01 21:58:20.187  1489  1489 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=ua.svitlo.widget fieldId=-1 fieldName=null extras=null}, false)
+12-01 21:58:20.959   483   811 I ActivityTaskManager: moveTaskToBack: Task{5865c43 #43 type=standard A=10174:ua.svitlo.widget}
