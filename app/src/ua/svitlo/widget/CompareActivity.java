@@ -1,6 +1,13 @@
 package ua.svitlo.widget;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.content.SharedPreferences;
+import android.text.InputFilter;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
+import android.widget.EditText;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -25,21 +32,29 @@ import java.util.TreeSet;
 /**
  * 🗓 Перетини (як в адмін-боті): кілька черг одна під одною — смужки графіка на добу, а нижче — відрізки дня:
  * де світло є всюди, де ніде, і в яких чергах немає. Вибір черг запам'ятовується.
+ * Кілька перетинів зі своїми назвами: свайп уліво — наступний (на останньому — новий), управо — попередній.
+ * Перший перетин — як і раніше (ключ cmp_q), інші — cmp_q1, cmp_q2…; назви — cmp_t, cmp_t1…; кількість — cmp_n.
  * Для тестів: --es queues 3.2,6.1 --ei day 0|1.
  */
 public class CompareActivity extends Activity {
     static final String TAG = "SvitloCompare";
-    LinearLayout qgrid, out; Button bToday, bTomorrow;
-    final List<String> sel = new ArrayList<>(); int day;
+    static final int MAX_PAGES = 10;
+    LinearLayout qgrid, out, root; Button bToday, bTomorrow; TextView titleV, dotsV;
+    final List<String> sel = new ArrayList<>(); int day, page, pages;
+    GestureDetector swipe;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         ScrollView sv = new ScrollView(this); sv.setBackgroundColor(Ui.BG);
-        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
+        root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
         int p = Ui.dp(this, 12); Ui.insets(sv, 0, 0, 0, 0); root.setPadding(p, p, p, p);
         sv.addView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         Ui.text(this, root, "🗓 Перетини", 22, Ui.ACCENT, true).setPadding(Ui.dp(this, 4), 0, 0, 0);
         Ui.text(this, root, "Позначте черги — побачите, коли де є світло, а де немає.", 15, Ui.TEXT, false).setPadding(Ui.dp(this, 4), Ui.dp(this, 6), 0, Ui.dp(this, 4));
+        // назва перетину (натиснути — змінити) і крапки-сторінки
+        titleV = Ui.text(this, root, "", 18, Ui.TEXT, true); titleV.setPadding(Ui.dp(this, 4), Ui.dp(this, 6), 0, 0);
+        titleV.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { rename(); } });
+        dotsV = Ui.text(this, root, "", 13, Ui.HINT, false); dotsV.setPadding(Ui.dp(this, 4), Ui.dp(this, 2), 0, Ui.dp(this, 6));
         qgrid = new LinearLayout(this); qgrid.setOrientation(LinearLayout.VERTICAL); root.addView(qgrid);
         LinearLayout days = new LinearLayout(this); root.addView(days);
         bToday = Ui.button(this, days, "Сьогодні", 0xFF3A3A3A, 1);
@@ -49,13 +64,73 @@ public class CompareActivity extends Activity {
         out = new LinearLayout(this); out.setOrientation(LinearLayout.VERTICAL); root.addView(out);
         setContentView(sv);
 
-        String qs = getIntent().getStringExtra("queues");
-        if (qs == null || qs.isEmpty()) qs = Data.prefs(this).getString("cmp_q", null);
-        if (qs == null || qs.isEmpty()) qs = Prefs.join(Notify.queues(this));
-        if (!qs.isEmpty()) sel.addAll(Arrays.asList(qs.split(",")));
+        pages = Math.max(1, Math.min(MAX_PAGES, Data.prefs(this).getInt("cmp_n", 1)));
+        page = 0; load(getIntent().getStringExtra("queues"));          // відкривається завжди перший перетин — як раніше
         day = getIntent().getIntExtra("day", 0);
+        swipe = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onFling(MotionEvent e1, MotionEvent e2, float vx, float vy) {
+                if (e1 == null || e2 == null) return false;
+                float dx = e2.getX() - e1.getX(), dy = e2.getY() - e1.getY();
+                if (Math.abs(dx) < Ui.dp(CompareActivity.this, 80) || Math.abs(dx) < Math.abs(dy) * 1.5f) return false;
+                go(dx < 0 ? page + 1 : page - 1, dx < 0);
+                return true;
+            }
+        });
         render();
         if (Data.cached(this) == null) CardsWidget.fetchAsync(this, null);
+    }
+
+    static String kq(int i) { return i == 0 ? "cmp_q" : "cmp_q" + i; }
+    static String kt(int i) { return i == 0 ? "cmp_t" : "cmp_t" + i; }
+    String name(int i) { String t = Data.prefs(this).getString(kt(i), ""); return t.isEmpty() ? "Перетин " + (i + 1) : t; }
+
+    /** Черги поточного перетину. Для першого — як раніше: з виклику, збережені або ті, що в сповіщеннях. */
+    void load(String qs) {
+        sel.clear();
+        if (qs == null || qs.isEmpty()) qs = Data.prefs(this).getString(kq(page), null);
+        if (page == 0 && (qs == null || qs.isEmpty())) qs = Prefs.join(Notify.queues(this));
+        if (qs != null && !qs.isEmpty()) sel.addAll(Arrays.asList(qs.split(",")));
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        if (swipe != null && swipe.onTouchEvent(e)) { e.setAction(MotionEvent.ACTION_CANCEL); super.dispatchTouchEvent(e); return true; }
+        return super.dispatchTouchEvent(e);
+    }
+
+    /** Перейти до перетину np; свайп уліво за останнім — новий порожній перетин. */
+    void go(int np, boolean left) {
+        if (np < 0 || np >= MAX_PAGES) return;
+        if (np >= pages) { pages = np + 1; Data.prefs(this).edit().putInt("cmp_n", pages).remove(kq(np)).remove(kt(np)).apply(); }
+        page = np; load(null); render();
+        root.setTranslationX(Ui.dp(this, left ? 60 : -60)); root.setAlpha(0.3f);
+        root.animate().translationX(0).alpha(1).setDuration(180).start();
+        android.util.Log.i(TAG, "page " + page + "/" + pages + " «" + name(page) + "»");
+    }
+
+    /** Діалог: назва перетину; для не першого — ще й «Видалити». */
+    void rename() {
+        final EditText ed = new EditText(this);
+        ed.setText(Data.prefs(this).getString(kt(page), "")); ed.setHint("Перетин " + (page + 1) + " (напр. «Дім + робота»)");
+        ed.setSingleLine(true); ed.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(30) }); ed.setSelection(ed.getText().length());
+        int p = Ui.dp(this, 20); LinearLayout box = new LinearLayout(this); box.setPadding(p, Ui.dp(this, 8), p, 0);
+        box.addView(ed, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("Назва перетину").setView(box)
+            .setPositiveButton("Зберегти", new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) {
+                Data.prefs(CompareActivity.this).edit().putString(kt(page), ed.getText().toString().trim()).apply(); render();
+            } })
+            .setNegativeButton("Скасувати", null);
+        if (page > 0) b.setNeutralButton("🗑 Видалити", new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int w) { delete(); } });
+        b.show();
+    }
+
+    /** Видалити поточний перетин (не перший): наступні зсуваються на його місце. */
+    void delete() {
+        if (page == 0) return;
+        SharedPreferences sp = Data.prefs(this); SharedPreferences.Editor e = sp.edit();
+        for (int j = page; j + 1 < pages; j++) e.putString(kq(j), sp.getString(kq(j + 1), "")).putString(kt(j), sp.getString(kt(j + 1), ""));
+        e.remove(kq(pages - 1)).remove(kt(pages - 1));
+        pages--; e.putInt("cmp_n", pages).apply();
+        page = Math.min(page, pages - 1); load(null); render();
     }
 
     static int[][] dayList(Data d, Data.Q q, int day) {           // після півночі «завтра» з даних стає «сьогодні»
@@ -66,6 +141,11 @@ public class CompareActivity extends Activity {
     void render() {
         Data d = Data.cached(this);
         qgrid.removeAllViews(); out.removeAllViews();
+        titleV.setText("📌 " + name(page) + "  ✏️");
+        StringBuilder dots = new StringBuilder();
+        for (int i = 0; i < pages; i++) dots.append(i == page ? "● " : "○ ");
+        dots.append(page + 1 < pages ? " ← свайп — наступний перетин" : pages < MAX_PAGES ? " ← свайп уліво — новий перетин" : "");
+        dotsV.setText(dots.toString().trim());
         if (d == null) { Ui.text(this, out, "Ще немає даних. Перевірте інтернет і відкрийте цей екран ще раз.", 15, Ui.HINT, false); return; }
         List<String> names = new ArrayList<>(); for (Data.Q q : d.qs) names.add(q.name);
         sel.retainAll(names);
@@ -76,7 +156,7 @@ public class CompareActivity extends Activity {
             Button bt = Ui.button(this, row, (on ? "✓ " : "") + n, on ? 0xFF2980B9 : 0xFF2E2E2E, 1);
             bt.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
                 if (sel.contains(n)) sel.remove(n); else sel.add(n);
-                Data.prefs(CompareActivity.this).edit().putString("cmp_q", Prefs.join(sel)).apply();
+                Data.prefs(CompareActivity.this).edit().putString(kq(page), Prefs.join(sel)).apply();
                 render();
             } });
         }
