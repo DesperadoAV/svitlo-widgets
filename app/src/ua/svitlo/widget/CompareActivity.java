@@ -97,8 +97,13 @@ public class CompareActivity extends Activity {
         return super.dispatchTouchEvent(e);
     }
 
-    /** Перейти до перетину np; свайп уліво за останнім — новий порожній перетин. */
+    /** Перейти до перетину np; свайп уліво за останнім — новий порожній перетин.
+     *  Якщо в новому (останньому) перетині нічого не додали — він зникає, а свайп уліво веде на самий перший. */
     void go(int np, boolean left) {
+        if (page > 0 && page == pages - 1 && sel.isEmpty() && Data.prefs(this).getString(kt(page), "").isEmpty()) {
+            pages--; Data.prefs(this).edit().putInt("cmp_n", pages).remove(kq(page)).remove(kt(page)).apply();
+            if (left) np = 0;
+        }
         if (np < 0 || np >= MAX_PAGES) return;
         if (np >= pages) { pages = np + 1; Data.prefs(this).edit().putInt("cmp_n", pages).remove(kq(np)).remove(kt(np)).apply(); }
         page = np; load(null); render();
@@ -144,7 +149,8 @@ public class CompareActivity extends Activity {
         titleV.setText("📌 " + name(page) + "  ✏️");
         StringBuilder dots = new StringBuilder();
         for (int i = 0; i < pages; i++) dots.append(i == page ? "● " : "○ ");
-        dots.append(page + 1 < pages ? " ← свайп — наступний перетин" : pages < MAX_PAGES ? " ← свайп уліво — новий перетин" : "");
+        boolean blank = page > 0 && page == pages - 1 && sel.isEmpty() && Data.prefs(this).getString(kt(page), "").isEmpty();
+        dots.append(blank ? " ← позначте черги або свайп — до першого перетину" : page + 1 < pages ?" ← свайп — наступний перетин" : pages < MAX_PAGES ? " ← свайп уліво — новий перетин" : "");
         dotsV.setText(dots.toString().trim());
         if (d == null) { Ui.text(this, out, "Ще немає даних. Перевірте інтернет і відкрийте цей екран ще раз.", 15, Ui.HINT, false); return; }
         List<String> names = new ArrayList<>(); for (Data.Q q : d.qs) names.add(q.name);
