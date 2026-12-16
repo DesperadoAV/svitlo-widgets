@@ -8,11 +8,15 @@ on:
         description: 'Адреса бота'
         default: 'https://svitlo-public.desperadoav.workers.dev'
 
+permissions: {}
+
 jobs:
   diag:
     runs-on: ubuntu-latest
     steps:
       - name: Головна сторінка бота
+        env:
+          URL: ${{ inputs.url }}
         run: |
-          curl -sSL --max-time 30 "${{ inputs.url }}/" | tee page.txt
+          curl -sSL --max-time 30 -- "$URL/" | tee page.txt
           { echo '```'; cat page.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

@@ -7,7 +7,9 @@ on:
     inputs:
       ver:
         description: 'Яку версію основного воркера чекати'
-        default: '4.9.14'
+        default: '4.9.16'
+
+permissions: {}
 
 jobs:
   check:
