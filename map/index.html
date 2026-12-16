@@ -10,125 +10,157 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <style>
-        body, html { margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden; background: #1a1a1a; font-family: sans-serif; }
-        #map { position: absolute; top: 0; bottom: 0; width: 100%; z-index: 1; }
-        
-        /* Повідомлення зверху: праворуч від кнопок, під меню та вікнами (вони відкриваються над ним); можна згорнути */
-        #top-alert { 
-            position: absolute; top: 10px; left: 72px; right: 12px; margin: 0 auto; width: -webkit-fit-content; width: fit-content; box-sizing: border-box;
-            z-index: 1000; background: #fff3cd; color: #856404; padding: 6px 6px 6px 16px; 
-            border-radius: 20px; font-weight: bold; font-size: 13px; 
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3); border: 2px solid #ffeeba; 
+        /* Жовте — світло є, темне — немає: ті самі кольори, що й на сайті. Шрифт системний, значки вбудовані — щоб при слабкому зв'язку мапа відкривалась швидше */
+        :root { --ink: #16324f; --quiet: #546577; --line: #dde4ea; --soft: #f1f5f8; --lit: #ffd43b; --dark: #4d5863; --link: #1769aa; --bar: 64px; --safe: env(safe-area-inset-bottom, 0px); }
+        body, html { margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden; background: var(--soft); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+        button { font: inherit; color: inherit; }
+        button:focus-visible, a:focus-visible, .leaflet-marker-icon:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+        #map { position: absolute; top: 0; bottom: calc(var(--bar) + var(--safe)); width: 100%; z-index: 1; }
+        .leaflet-tile-pane { filter: saturate(0.45) brightness(1.04); }   /* спокійніша підкладка, щоб було видно лампочки */
+        .leaflet-container { font-family: inherit; }
+
+        /* Повідомлення зверху: під меню та вікнами (вони відкриваються над ним); можна згорнути */
+        #top-alert {
+            position: absolute; top: 10px; left: 12px; right: 12px; margin: 0 auto; width: -webkit-fit-content; width: fit-content; max-width: 560px; box-sizing: border-box;
+            z-index: 1000; background: #fff6d6; color: #4f3d00; padding: 6px 6px 6px 14px;
+            border-radius: 10px; font-weight: 600; font-size: 14px; line-height: 1.35;
+            box-shadow: 0 2px 8px rgba(22,50,79,0.28); border-left: 5px solid var(--lit);
             display: none; align-items: flex-start; gap: 8px;
         }
         #top-alert.show { display: flex; }
         #top-alert.behind { visibility: hidden; }
-        #alert-text { flex: 1; min-width: 0; padding: 4px 0; text-align: center; white-space: pre-wrap; word-wrap: break-word; max-height: 38vh; overflow-y: auto; }
-        #alert-mini { display: none; padding: 4px 0; white-space: nowrap; }
-        #alert-btn { flex: none; width: 28px; height: 28px; border: none; border-radius: 50%; background: rgba(133,100,4,0.14); color: #856404; font-size: 14px; line-height: 28px; padding: 0; cursor: pointer; }
+        #alert-text { flex: 1; min-width: 0; padding: 5px 0; white-space: pre-wrap; word-wrap: break-word; max-height: 38vh; overflow-y: auto; }
+        #alert-mini { display: none; padding: 5px 0; white-space: nowrap; }
+        #alert-btn { flex: none; width: 30px; height: 30px; border: none; border-radius: 8px; background: rgba(79,61,0,0.1); color: inherit; font-size: 13px; line-height: 30px; padding: 0; cursor: pointer; }
         #top-alert.min { cursor: pointer; padding-left: 12px; }
         #top-alert.min #alert-text { display: none; }
         #top-alert.min #alert-mini { display: block; }
 
-        .ui-btn { position: absolute; background: white; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 1001; box-shadow: 0 4px 15px rgba(0,0,0,0.3); border: none; width: 48px; height: 48px; user-select: none; -webkit-user-select: none; }
-        .side-btn { left: 15px; top: 15px; }
-        .info-btn { left: 15px; top: 75px; color: #228BE6; font-size: 20px; font-weight: bold; }
-        .graph-btn { left: 15px; top: 135px; }
-        .forecast-btn { left: 15px; top: 195px; font-size: 22px; }
-        
-        .zoom-ctrl { position: absolute; right: 15px; bottom: 30px; z-index: 1001; display: flex; flex-direction: column; gap: 8px; }
-        .z-btn { width: 44px; height: 44px; background: white; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; cursor: pointer; user-select: none; -webkit-user-select: none; }
-        
-        .nez-wrap { width: 100%; height: 100%; background: white; border: 2px solid #2c3e50; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        /* Будинок = лампочка: обідок і цоколь — колір черги, скло — чи є світло */
+        .lamp { display: block; width: 100%; height: 100%; overflow: visible; --glass: var(--dark); --wire: none; }
+        .lamp.on { --glass: var(--lit); --wire: var(--ink); border-radius: 50%; box-shadow: 0 0 7px 3px rgba(255,212,59,0.6); background: rgba(255,212,59,0.6); }
+        .lamp.k { flex: none; width: 24px; height: 30px; }   /* та сама лампочка в поясненнях */
+        .nez-wrap { box-sizing: border-box; width: 100%; height: 100%; background: white; border: 2px solid var(--ink); border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(22,50,79,0.5); }
         .nez-wrap img { width: 80%; height: 80%; object-fit: contain; }
 
-        .q-menu { position: absolute; left: 75px; top: 15px; width: 280px; max-height: 85vh; background: white; border-radius: 16px; display: none; flex-direction: column; z-index: 1001; box-shadow: 0 10px 30px rgba(0,0,0,0.5); overflow: hidden; }
-        #menu-list { overflow-y: auto; flex: 1; }
-        .q-header { display: flex; align-items: center; padding: 12px; cursor: pointer; border-bottom: 1px solid #f0f0f0; font-weight: bold; justify-content: space-between; user-select: none; -webkit-user-select: none; }
-        .q-header:hover { background: #f8f9fa; }
-        .q-info-box { display: flex; align-items: center; }
-        .q-color-box { width: 12px; height: 12px; border-radius: 3px; margin-right: 10px; }
-        
-        .address-list { display: none; background: #f9f9f9; }
-        .address-item { padding: 10px 15px 10px 20px; border-bottom: 1px solid #eee; cursor: pointer; font-size: 13px; color: #555; }
+        .leaflet-popup-content-wrapper { border-radius: 10px; color: var(--ink); }
+        .leaflet-popup-content { margin: 12px 30px 12px 14px; font-size: 14px; line-height: 1.4; }
+        .pop-st { display: flex; align-items: center; gap: 8px; margin: 8px 0 6px; font-size: 16px; font-weight: 600; }
+        .pop-q { color: var(--quiet); }
 
-        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 2100; display: none; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
-        .modal-content { background: white; border-radius: 28px; padding: 25px; width: 100%; max-width: 400px; text-align: center; position: relative; max-height: 85vh; display: flex; flex-direction: column; }
-        .info-page { display: none; flex-direction: column; overflow-y: auto; }
+        /* Нижня панель: усі розділи з підписами, дістати великим пальцем */
+        .bar { position: absolute; left: 0; right: 0; bottom: 0; height: var(--bar); padding-bottom: var(--safe); z-index: 1001; display: flex; justify-content: center; background: var(--ink); }
+        .ui-btn { flex: 1 1 0; max-width: 130px; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0 2px; border: none; background: none; color: #fff; font-size: 13px; line-height: 1.1; cursor: pointer; user-select: none; -webkit-user-select: none; }
+        .ui-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .ui-btn:hover, .ui-btn:active { background: rgba(255,255,255,0.12); }
+        .ui-btn:focus-visible { outline-color: var(--lit); outline-offset: -4px; }
+
+        .zoom-ctrl { position: absolute; right: 12px; bottom: calc(var(--bar) + var(--safe) + 30px); z-index: 999; display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 2px 8px rgba(22,50,79,0.28); }
+        .z-btn { width: 44px; height: 44px; padding: 0; border: none; background: none; font-size: 24px; cursor: pointer; user-select: none; -webkit-user-select: none; }
+        .z-btn + .z-btn { border-top: 1px solid var(--line); }
+
+        .q-menu { position: absolute; left: 0; right: 0; bottom: calc(var(--bar) + var(--safe)); margin: 0 auto; max-width: 520px; max-height: 65vh; background: white; border-radius: 14px 14px 0 0; display: none; flex-direction: column; z-index: 1001; box-shadow: 0 -4px 20px rgba(22,50,79,0.3); overflow: hidden; }
+        .q-title { padding: 14px 16px 10px; font-size: 18px; font-weight: 700; }
+        #menu-list { overflow-y: auto; flex: 1; }
+        .q-header { display: flex; align-items: stretch; border-top: 1px solid var(--line); }
+        .q-header button { border: none; background: none; cursor: pointer; min-height: 48px; }
+        .q-header button:focus-visible, .address-item:focus-visible { outline-offset: -3px; }
+        .q-info-box { flex: 1; display: flex; align-items: center; gap: 12px; padding: 0 16px; font-weight: 600; text-align: left; }
+        .q-color-box { flex: none; width: 16px; height: 16px; border-radius: 3px; }
+        .q-header .q-eye { flex: none; padding: 0 16px; color: var(--link); font-size: 14px; }
+
+        .address-list { display: none; background: var(--soft); }
+        .address-item { display: block; width: 100%; box-sizing: border-box; padding: 12px 16px 12px 44px; border: none; border-top: 1px solid var(--line); background: none; text-align: left; cursor: pointer; font-size: 14px; }
+        .address-item:hover { background: #e6edf3; }
+
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(13,30,48,0.65); z-index: 2100; display: none; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+        .modal-content { background: white; border-radius: 14px; padding: 20px; width: 100%; max-width: 420px; box-sizing: border-box; position: relative; max-height: 85vh; display: flex; flex-direction: column; }
+        .info-page { display: none; flex-direction: column; overflow-y: auto; margin: 0 -10px; padding: 0 10px; }
         .info-page.active { display: flex; }
-        
-        .close-x { position: absolute; top: 15px; right: 20px; font-size: 24px; color: #ccc; cursor: pointer; border: none; background: none; z-index: 10; }
-        .modal-title { color: #228BE6; font-size: 22px; font-weight: bold; margin-bottom: 15px; }
-        .modal-text { font-size: 14px; color: #333 !important; line-height: 1.4; margin-bottom: 12px; text-align: left; }
-        
-        .nav-btn, .channel-item { display: flex; align-items: center; padding: 14px; background: #f8f9fa; border-radius: 15px; text-decoration: none; color: #333; font-weight: bold; cursor: pointer; border: 1px solid #eee; margin: 8px 0; }
-        .channel-item { justify-content: space-between; border: none; border-bottom: 1px solid #eee; border-radius: 0; margin: 0; font-size: 14px; }
-        .channel-color { width: 12px; height: 12px; border-radius: 50%; margin-right: 10px; }
-        .back-btn { align-self: flex-start; background: none; border: none; color: #228BE6; font-weight: bold; cursor: pointer; padding: 5px; margin-bottom: 10px; display: flex; align-items: center; gap: 5px; }
-        
-        .status-legend { background: #f0f7ff; padding: 10px; border-radius: 12px; margin-top: 10px; border: 1px dashed #228BE6; }
+
+        .close-x { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; padding: 0; font-size: 28px; line-height: 44px; color: var(--quiet); cursor: pointer; border: none; background: none; z-index: 10; }
+        .modal-title { display: block; margin: 0 44px 14px 0; font-size: 20px; font-weight: 700; line-height: 1.3; }
+        .modal-text { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; font-size: 15px; line-height: 1.4; }
+        .modal-note { margin: 2px 0 14px; font-size: 14px; line-height: 1.45; color: var(--quiet); }
+
+        .nav-btn, .channel-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; box-sizing: border-box; min-height: 50px; padding: 0 4px; border: none; border-top: 1px solid var(--line); background: none; text-align: left; text-decoration: none; color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; }
+        .channel-item > span { display: flex; align-items: center; gap: 12px; }
+        .go { color: var(--link); font-weight: 400; font-size: 14px; }
+        .back-btn { align-self: flex-start; min-height: 40px; padding: 0 8px 0 0; margin-bottom: 4px; background: none; border: none; color: var(--link); cursor: pointer; }
+
+        .fc-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; }
+        .fc-row b { flex: none; }
+        .fc-row span:last-child { margin-left: auto; text-align: right; }
+        #forecast-list { overflow-y: auto; }
+
+        @media (min-width: 900px) {
+            .q-menu { left: 16px; right: auto; bottom: calc(var(--bar) + 16px); width: 340px; max-height: 70vh; border-radius: 14px; }
+        }
     </style>
 </head>
 <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="lamp" viewBox="0 0 24 30">
+        <path d="M12 2.5a8.5 8.5 0 0 0-5.2 15.2c1 .9 1.7 2 1.7 3.3v5.5a1.5 1.5 0 0 0 1.5 1.5h4a1.5 1.5 0 0 0 1.5-1.5V21c0-1.3.7-2.4 1.7-3.3A8.5 8.5 0 0 0 12 2.5z" style="fill:var(--q);stroke:#fff;stroke-width:5;stroke-linejoin:round"/>
+        <path d="M8.5 21h7v5.5a1.5 1.5 0 0 1-1.5 1.5h-4a1.5 1.5 0 0 1-1.5-1.5z" style="fill:var(--q)"/>
+        <path d="M12 2.5a8.5 8.5 0 0 0-5.2 15.2c1 .9 1.7 2 1.7 3.3h7c0-1.3.7-2.4 1.7-3.3A8.5 8.5 0 0 0 12 2.5z" style="fill:var(--glass);stroke:var(--q);stroke-width:3;stroke-linejoin:round"/>
+        <path d="M8.8 10.5l3.2 3 3.2-3M12 13.5V20" style="fill:none;stroke:var(--wire);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/>
+    </symbol></svg>
         
     <div id="top-alert" onclick="if (this.classList.contains('min')) alertMin(false)"><span id="alert-text"></span><span id="alert-mini">📢 Повідомлення</span><button id="alert-btn" type="button" onclick="event.stopPropagation(); alertMin(!document.getElementById('top-alert').classList.contains('min'))" aria-label="Згорнути повідомлення" title="Згорнути">▲</button></div>
     <div id="map"></div>
 
-    <div class="ui-btn side-btn" onclick="toggleMenu()"><img src="https://img.icons8.com/material-rounded/24/228BE6/layers.png"/></div>
-    <div class="ui-btn info-btn" onclick="toggleModal('infoModal')">і</div>
-    <div class="ui-btn graph-btn" onclick="toggleModal('graphModal')"><img src="https://img.icons8.com/material-rounded/24/228BE6/calendar.png"/></div>
-    <div class="ui-btn forecast-btn" onclick="toggleModal('forecastModal')">🔮</div>
+    <nav class="bar">
+        <button type="button" class="ui-btn side-btn" onclick="toggleMenu()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13zM9 12h6M9 16h6"/></svg>Будинки</button>
+        <button type="button" class="ui-btn forecast-btn" onclick="toggleModal('forecastModal')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Черги</button>
+        <button type="button" class="ui-btn graph-btn" onclick="toggleModal('graphModal')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4"/></svg>Графік</button>
+        <button type="button" class="ui-btn info-btn" onclick="toggleModal('infoModal')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>Довідка</button>
+    </nav>
 
     <div class="zoom-ctrl">
-        <div class="z-btn" onclick="map.zoomIn()">+</div>
-        <div class="z-btn" onclick="map.zoomOut()">−</div>
+        <button type="button" class="z-btn" onclick="map.zoomIn()" aria-label="Наблизити">+</button>
+        <button type="button" class="z-btn" onclick="map.zoomOut()" aria-label="Віддалити">−</button>
     </div>
 
     <div class="q-menu" id="qMenu">
-        <div style="padding:15px; font-weight:bold; text-align:center; border-bottom:1px solid #eee; background: #f8f9fa;">Об'єкти міста</div>
+        <div class="q-title">Будинки й Пункти Незламності</div>
         <div id="menu-list"></div>
     </div>
 
     <div class="modal" id="infoModal" onclick="toggleModal('infoModal')">
         <div class="modal-content" onclick="event.stopPropagation()">
-            <button class="close-x" onclick="toggleModal('infoModal')">×</button>
+            <button type="button" class="close-x" aria-label="Закрити" onclick="toggleModal('infoModal')">×</button>
             <div id="page-main" class="info-page active">
-                <span class="modal-title">Світло Славутич</span>
-                <p class="modal-text"><b>Як користуватися мапою:</b></p>
-                <p class="modal-text">📍 <span style="color:#228BE6; font-weight:bold;">Кольоровий маркер</span> — світло зараз Є.</p>
-                <p class="modal-text">📍 <span style="color:#888; font-weight:bold;">Сірий маркер</span> — світло ВІДСУТНЄ.</p>
-                <div class="status-legend">
-                    <p class="modal-text" style="margin-bottom:0; font-size:12px;">Вимикайте окремі черги в меню шарів.</p>
-                </div>
-                <div style="margin-top:20px;">
-                    <div class="nav-btn" onclick="showPage('page-tg')"><img src="https://img.icons8.com/color/24/telegram-app.png"> Telegram канали</div>
-                    <div class="nav-btn" onclick="showPage('page-vb')"><img src="https://img.icons8.com/color/24/viber.png"> Viber канали</div>
-                </div>
+                <span class="modal-title">Як читати мапу</span>
+                <p class="modal-text"><svg class="lamp k on" style="--q:#3498db" aria-hidden="true"><use href="#lamp"/></svg><span>Жовта лампочка: світло є</span></p>
+                <p class="modal-text"><svg class="lamp k" style="--q:#3498db" aria-hidden="true"><use href="#lamp"/></svg><span>Темна лампочка: світла немає</span></p>
+                <p class="modal-note">Колір обідка показує чергу. Натисніть на лампочку, щоб побачити адресу й час оновлення. Окремі черги можна сховати в розділі «Будинки».</p>
+                <button type="button" class="nav-btn" onclick="showPage('page-tg')">Канали в Telegram <span class="go">Показати</span></button>
+                <button type="button" class="nav-btn" onclick="showPage('page-vb')">Канали у Viber <span class="go">Показати</span></button>
             </div>
             <div id="page-tg" class="info-page">
-                <button class="back-btn" onclick="showPage('page-main')">← Назад</button>
-                <span class="modal-title" style="font-size: 18px;">Telegram канали</span>
+                <button type="button" class="back-btn" onclick="showPage('page-main')">‹ Назад</button>
+                <span class="modal-title">Канали в Telegram</span>
                 <div style="overflow-y:auto;">
-                    <a data-link="tg_news" href="https://t.me/svitlo_in_Slavutych_News" target="_blank" class="channel-item"><span>📢 Новини</span> 🔗</a>
-                    <a data-link="tg_1.1" href="https://t.me/svitlo_in_Slavutych_1_1" target="_blank" class="channel-item"><div style="display:flex; align-items:center;"><div class="channel-color" style="background:#ff0000"></div>Черга 1.1</div> 🔗</a>
-                    <a data-link="tg_2.1" href="https://t.me/svitlo_in_Slavutych_2_1" target="_blank" class="channel-item"><div style="display:flex; align-items:center;"><div class="channel-color" style="background:#3498db"></div>Черга 2.1</div> 🔗</a>
-                    <a data-link="tg_3.1" href="https://t.me/svitlo_in_Slavutych_3_1" target="_blank" class="channel-item"><div style="display:flex; align-items:center;"><div class="channel-color" style="background:#9900ff"></div>Черга 3.1</div> 🔗</a>
-                    <a data-link="tg_3.2" href="https://t.me/svitlo_in_Slavutych_3_2" target="_blank" class="channel-item"><div style="display:flex; align-items:center;"><div class="channel-color" style="background:#ffcc00"></div>Черга 3.2</div> 🔗</a>
-                    <a data-link="tg_4.1" href="https://t.me/svitlo_in_Slavutych_4_1" target="_blank" class="channel-item"><div style="display:flex; align-items:center;"><div class="channel-color" style="background:#ff9900"></div>Черга 4.1</div> 🔗</a>
-                    <a data-link="tg_6.1" href="https://t.me/svitlo_in_Slavutych_6_1" target="_blank" class="channel-item"><div style="display:flex; align-items:center;"><div class="channel-color" style="background:#009933"></div>Черга 6.1</div> 🔗</a>
+                    <a data-link="tg_news" href="https://t.me/svitlo_in_Slavutych_News" target="_blank" class="channel-item"><span>📢 Новини</span><span class="go">Відкрити</span></a>
+                    <a data-link="tg_1.1" href="https://t.me/svitlo_in_Slavutych_1_1" target="_blank" class="channel-item"><span><i class="q-color-box" style="background:#ff0000"></i>Черга 1.1</span><span class="go">Відкрити</span></a>
+                    <a data-link="tg_2.1" href="https://t.me/svitlo_in_Slavutych_2_1" target="_blank" class="channel-item"><span><i class="q-color-box" style="background:#3498db"></i>Черга 2.1</span><span class="go">Відкрити</span></a>
+                    <a data-link="tg_3.1" href="https://t.me/svitlo_in_Slavutych_3_1" target="_blank" class="channel-item"><span><i class="q-color-box" style="background:#9900ff"></i>Черга 3.1</span><span class="go">Відкрити</span></a>
+                    <a data-link="tg_3.2" href="https://t.me/svitlo_in_Slavutych_3_2" target="_blank" class="channel-item"><span><i class="q-color-box" style="background:#ffcc00"></i>Черга 3.2</span><span class="go">Відкрити</span></a>
+                    <a data-link="tg_4.1" href="https://t.me/svitlo_in_Slavutych_4_1" target="_blank" class="channel-item"><span><i class="q-color-box" style="background:#ff9900"></i>Черга 4.1</span><span class="go">Відкрити</span></a>
+                    <a data-link="tg_6.1" href="https://t.me/svitlo_in_Slavutych_6_1" target="_blank" class="channel-item"><span><i class="q-color-box" style="background:#009933"></i>Черга 6.1</span><span class="go">Відкрити</span></a>
                 </div>
             </div>
             <div id="page-vb" class="info-page">
-                <button class="back-btn" onclick="showPage('page-main')">← Назад</button>
-                <span class="modal-title" style="font-size: 18px;">Viber канали</span>
+                <button type="button" class="back-btn" onclick="showPage('page-main')">‹ Назад</button>
+                <span class="modal-title">Канали у Viber</span>
                 <div style="overflow-y:auto;">
-                    <a data-link="vb_news" href="https://invite.viber.com/?g2=AQBWONG%2BDtc6YVZaVt3j7%2BE73z2aD5aruhm7JFLEDXOExJuSOJZd6Ca2OsxdFHLo" target="_blank" class="channel-item"><span>📢 Новини</span> 🔗</a>
-                    <a data-link="vb_1.1" href="https://invite.viber.com/?g2=AQAwYtpyJWoodlZaVSylf8qXJh%2BIkorI%2BUEIlSNEjLY97kwXcxRXWcee8Wt%2FJM%2FS" target="_blank" class="channel-item"><div style="display:flex; align-items:center;"><div class="channel-color" style="background:#ff0000"></div>Черга 1.1</div> 🔗</a>
-                    <a data-link="vb_2.1" href="https://invite.viber.com/?g2=AQBXEog0eJuMg1ZaVvzFZ14R%2Bq%2B3qDs5gmfU3pLXpwkPygNpg43EBTllJkScCQI6" target="_blank" class="channel-item"><div style="display:flex; align-items:center;"><div class="channel-color" style="background:#3498db"></div>Черга 2.1</div> 🔗</a>
-                    <a data-link="vb_3.1" href="https://invite.viber.com/?g2=AQA8UIh2a1ur71ZaVlCe5j56cKWAwAem1kuhxYeCg9xsUb8AFCKgRE5duiSA3fvW" target="_blank" class="channel-item"><div style="display:flex; align-items:center;"><div class="channel-color" style="background:#9900ff"></div>Черга 3.1</div> 🔗</a>
-                    <a data-link="vb_3.2" href="https://invite.viber.com/?g2=AQA9Od9EXDrYslZaNY2rHJ1v1t8S5lA9RGxcLlvDP4ujK3n%2BHMvVHzeWmldseJdN" target="_blank" class="channel-item"><div style="display:flex; align-items:center;"><div class="channel-color" style="background:#ffcc00"></div>Черга 3.2</div> 🔗</a>
-                    <a data-link="vb_4.1" href="https://invite.viber.com/?g2=AQAr4i0FDuS0TlZaWDF6W2Hk%2BTDJrVrCLKTBQSvAwDb7JPuDYn0HE0WtouQyqIm7" target="_blank" class="channel-item"><div style="display:flex; align-items:center;"><div class="channel-color" style="background:#ff9900"></div>Черга 4.1</div> 🔗</a>
-                    <a data-link="vb_6.1" href="https://invite.viber.com/?g2=AQBP%2BePVKBjDBFZaVeCnWMT9gn%2Fl2vl2636E%2B9vRvecZjNegiPbNxN93KG90spyY" target="_blank" class="channel-item"><div style="display:flex; align-items:center;"><div class="channel-color" style="background:#009933"></div>Черга 6.1</div> 🔗</a>
+                    <a data-link="vb_news" href="https://invite.viber.com/?g2=AQBWONG%2BDtc6YVZaVt3j7%2BE73z2aD5aruhm7JFLEDXOExJuSOJZd6Ca2OsxdFHLo" target="_blank" class="channel-item"><span>📢 Новини</span><span class="go">Відкрити</span></a>
+                    <a data-link="vb_1.1" href="https://invite.viber.com/?g2=AQAwYtpyJWoodlZaVSylf8qXJh%2BIkorI%2BUEIlSNEjLY97kwXcxRXWcee8Wt%2FJM%2FS" target="_blank" class="channel-item"><span><i class="q-color-box" style="background:#ff0000"></i>Черга 1.1</span><span class="go">Відкрити</span></a>
+                    <a data-link="vb_2.1" href="https://invite.viber.com/?g2=AQBXEog0eJuMg1ZaVvzFZ14R%2Bq%2B3qDs5gmfU3pLXpwkPygNpg43EBTllJkScCQI6" target="_blank" class="channel-item"><span><i class="q-color-box" style="background:#3498db"></i>Черга 2.1</span><span class="go">Відкрити</span></a>
+                    <a data-link="vb_3.1" href="https://invite.viber.com/?g2=AQA8UIh2a1ur71ZaVlCe5j56cKWAwAem1kuhxYeCg9xsUb8AFCKgRE5duiSA3fvW" target="_blank" class="channel-item"><span><i class="q-color-box" style="background:#9900ff"></i>Черга 3.1</span><span class="go">Відкрити</span></a>
+                    <a data-link="vb_3.2" href="https://invite.viber.com/?g2=AQA9Od9EXDrYslZaNY2rHJ1v1t8S5lA9RGxcLlvDP4ujK3n%2BHMvVHzeWmldseJdN" target="_blank" class="channel-item"><span><i class="q-color-box" style="background:#ffcc00"></i>Черга 3.2</span><span class="go">Відкрити</span></a>
+                    <a data-link="vb_4.1" href="https://invite.viber.com/?g2=AQAr4i0FDuS0TlZaWDF6W2Hk%2BTDJrVrCLKTBQSvAwDb7JPuDYn0HE0WtouQyqIm7" target="_blank" class="channel-item"><span><i class="q-color-box" style="background:#ff9900"></i>Черга 4.1</span><span class="go">Відкрити</span></a>
+                    <a data-link="vb_6.1" href="https://invite.viber.com/?g2=AQBP%2BePVKBjDBFZaVeCnWMT9gn%2Fl2vl2636E%2B9vRvecZjNegiPbNxN93KG90spyY" target="_blank" class="channel-item"><span><i class="q-color-box" style="background:#009933"></i>Черга 6.1</span><span class="go">Відкрити</span></a>
                 </div>
             </div>
         </div>
@@ -136,16 +168,17 @@
 
     <div class="modal" id="forecastModal" onclick="toggleModal('forecastModal')">
         <div class="modal-content" onclick="event.stopPropagation()">
-            <button class="close-x" onclick="toggleModal('forecastModal')">×</button>
-            <h3>Графік черг</h3>
+            <button type="button" class="close-x" aria-label="Закрити" onclick="toggleModal('forecastModal')">×</button>
+            <span class="modal-title">Черги</span>
             <div id="forecast-list"></div>
         </div>
     </div>
 
     <div class="modal" id="graphModal" onclick="toggleModal('graphModal')">
         <div class="modal-content" style="max-width: 500px;" onclick="event.stopPropagation()">
-            <button class="close-x" onclick="toggleModal('graphModal')">×</button>
-            <img id="chartImg" src="https://raw.githubusercontent.com/amvasylets/Svitlo_in_Slavutych/refs/heads/main/charts/summary_today.png" style="width:100%; border-radius:10px;">
+            <button type="button" class="close-x" aria-label="Закрити" onclick="toggleModal('graphModal')">×</button>
+            <span class="modal-title">Графік на сьогодні</span>
+            <img id="chartImg" alt="Графік відключень на сьогодні для всіх черг" src="https://raw.githubusercontent.com/amvasylets/Svitlo_in_Slavutych/refs/heads/main/charts/summary_today.png" style="width:100%; border-radius:10px;">
         </div>
     </div>
 
@@ -156,12 +189,12 @@
         const CASTLE_URL = "https://raw.githubusercontent.com/DesperadoAV/sandbox/main/castle_blue.png";
 
         const QUEUE_CONFIG = {
-            "1.1": { gid: "0", color: "#ff0000", icon: "red" },
-            "2.1": { gid: "1407012161", color: "#3498db", icon: "blue" },
-            "3.1": { gid: "774761347", color: "#9900ff", icon: "violet" },
-            "3.2": { gid: "1047238720", color: "#ffcc00", icon: "gold" },
-            "4.1": { gid: "877384835", color: "#ff9900", icon: "orange" },
-            "6.1": { gid: "1811736051", color: "#009933", icon: "green" }
+            "1.1": { gid: "0", color: "#ff0000" },
+            "2.1": { gid: "1407012161", color: "#3498db" },
+            "3.1": { gid: "774761347", color: "#9900ff" },
+            "3.2": { gid: "1047238720", color: "#ffcc00" },
+            "4.1": { gid: "877384835", color: "#ff9900" },
+            "6.1": { gid: "1811736051", color: "#009933" }
         };
 
         const PUNKT_NEZLAMNOSTI = [
@@ -185,7 +218,7 @@
             minZoom: 14
         }).setView([51.5229, 30.7598], 15);
 
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>' }).addTo(map);
         // вікна інформації на мапі відкриваються нижче згорнутого повідомлення; якщо все ж перекриваються — повідомлення ховається, поки вікно відкрите
         L.Popup.mergeOptions({ autoPanPaddingTopLeft: L.point(10, 64) });
         const openPopups = new Set();
@@ -207,19 +240,19 @@
             });
         }
 
-        function getQIcon(color, zoom) {
-            let size = zoom <= 14 ? 12 : (zoom === 15 ? 24 : 32);
-            return new L.Icon({
-                iconUrl: `https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-${color}.png`,
-                shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-                iconSize: [size * 0.6, size], iconAnchor: [size * 0.3, size], shadowSize: [size, size]
+        function getQIcon(q, isLight, zoom) {
+            const s = zoom <= 14 ? 15 : (zoom === 15 ? 23 : 34);
+            return L.divIcon({
+                className: '',
+                html: `<svg class="lamp${isLight ? ' on' : ''}" style="--q:${QUEUE_CONFIG[q].color}"><use href="#lamp"/></svg>`,
+                iconSize: [s, s * 1.25], iconAnchor: [s/2, s * 0.625], popupAnchor: [0, -s * 0.6]
             });
         }
 
         map.on('zoomend', () => {
             const z = map.getZoom();
             nezlamnistLayer.eachLayer(m => m.setIcon(getNezIcon(z)));
-            for(let q in layers) layers[q].eachLayer(m => m.setIcon(getQIcon(m._isLight ? QUEUE_CONFIG[q].icon : "grey", z)));
+            for(let q in layers) layers[q].eachLayer(m => m.setIcon(getQIcon(q, m._isLight, z)));
         });
 
         // --- ЛОГІКА ОДНОРАЗОВОГО ЛІЧИЛЬНИКА ---
@@ -393,10 +426,7 @@ function applyMainSheet(rows) {
             const statusInfo = clean(r[2]);
             const manualInfo = clean(r[3]);
             const color = QUEUE_CONFIG[qNum]?.color || "#333";
-            fHtml += `<div style="background:${color}; color:white; margin-bottom:8px; padding:12px; border-radius:12px; display:flex; justify-content:space-between; font-size:14px;">
-                        <b>Черга ${qNum}</b> 
-                        <span>${statusInfo} ${manualInfo}</span>
-                      </div>`;
+            fHtml += `<div class="fc-row"><i class="q-color-box" style="background:${color}"></i><b>Черга ${qNum}</b><span>${statusInfo} ${manualInfo}</span></div>`;
         }
     }
     document.getElementById('forecast-list').innerHTML = fHtml;
@@ -409,7 +439,7 @@ function applyMainSheet(rows) {
         const r = rows[13 + i];
         const info = clean(r?.[2]) || 'Інформація уточнюється';
         const workTime = clean(r?.[3]) || '';
-        const popup = `<b>🏠 ${p.name}</b><br><div style="background:#eef2f7; padding:8px; border-radius:8px; margin-top:5px; font-size:12px; white-space: pre-wrap;">${info}<br><b>${workTime}</b></div>`;
+        const popup = `<b>🏠 ${p.name}</b><br><div style="margin-top:6px; white-space: pre-wrap;">${info}<br><b>${workTime}</b></div>`;
         if (!nezMarkers[i]) {
             nezMarkers[i] = L.marker([p.lat, p.lng], { icon: getNezIcon(map.getZoom()) }).bindPopup(popup).addTo(nezlamnistLayer);
             nezMarkers[i]._html = popup;
@@ -480,11 +510,11 @@ function applyQueue(q, rows, ext) {
         const row = own
             ? resolveRow(`ext|${q}|${key}`, own.isLight, own.updatedText, EXT_STALE_ACCEPT_MS)
             : resolveRow(`${q}|${key}`, r[5]?.trim().toLowerCase() === 'y', r[8] || '');
-        const html = `<b>${r[1]}</b>${r[2] ? `<br><i>${r[2]}</i>` : ''}<br>${row.isLight?'💡 Світло є':'🕯️ Світла немає'}<br><small>Оновлено: ${row.updatedText}</small>`;
+        const html = `<b>${r[1]}</b>${r[2] ? `<br>${r[2]}` : ''}<div class="pop-st"><svg class="lamp k${row.isLight ? ' on' : ''}" style="--q:${conf.color}" aria-hidden="true"><use href="#lamp"/></svg>${row.isLight ? 'Світло є' : 'Світла немає'}</div><small class="pop-q">Черга ${q}. Оновлено: ${row.updatedText}</small>`;
 
         let m = current[key];
         if (!m) {
-            m = L.marker([lat, lng], { icon: getQIcon(row.isLight ? conf.icon : "grey", map.getZoom()) });
+            m = L.marker([lat, lng], { icon: getQIcon(q, row.isLight, map.getZoom()), title: r[1] });
             m._isLight = row.isLight;
             m._html = html;
             m.bindPopup(html);
@@ -493,7 +523,7 @@ function applyQueue(q, rows, ext) {
         } else {
             if (m._isLight !== row.isLight) {
                 m._isLight = row.isLight;
-                m.setIcon(getQIcon(row.isLight ? conf.icon : "grey", map.getZoom()));
+                m.setIcon(getQIcon(q, row.isLight, map.getZoom()));
             }
             if (m._html !== html) {
                 m._html = html;
@@ -564,12 +594,12 @@ window.addEventListener('online', onResume);
         function jsArg(t) { return String(t).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
 
         function buildMenuHtml() {
-            let html = `<div class="q-header" onclick="toggleAccordion('nez')"><div class="q-info-box"><div class="q-color-box" style="background:#2c3e50"></div><span>Пункти Незламності</span></div></div><div class="address-list" id="list-nez">${PUNKT_NEZLAMNOSTI.map(p => `<div class="address-item" style="border-left: 4px solid #2c3e50" onclick="focusNez(${p.lat},${p.lng})">${p.name}</div>`).join('')}</div>`;
+            let html = `<div class="q-header"><button type="button" class="q-info-box" onclick="toggleAccordion('nez')"><i class="q-color-box" style="background:var(--ink)"></i>Пункти Незламності</button></div><div class="address-list" id="list-nez">${PUNKT_NEZLAMNOSTI.map(p => `<button type="button" class="address-item" onclick="focusNez(${p.lat},${p.lng})">${p.name}</button>`).join('')}</div>`;
             for(let q in QUEUE_CONFIG) {
                 const col = QUEUE_CONFIG[q].color;
                 const isVisible = map.hasLayer(layers[q]);
                 const addresses = Object.keys(markersStore[q] || {}).sort((a,b) => a.localeCompare(b, 'uk'));
-                html += `<div class="q-header"><div class="q-info-box" onclick="toggleAccordion('${q}')"><div class="q-color-box" style="background:${col}"></div><span>Черга ${q}</span></div><div onclick="toggleLayer('${q}')">${isVisible ? '👁️' : '❌'}</div></div><div class="address-list" id="list-${q}">${addresses.map(a => `<div class="address-item" style="border-left: 4px solid ${col}" onclick="focusAddr('${q}','${jsArg(a)}')">${a}</div>`).join('')}</div>`;
+                html += `<div class="q-header"><button type="button" class="q-info-box" onclick="toggleAccordion('${q}')"><i class="q-color-box" style="background:${col}"></i>Черга ${q}</button><button type="button" class="q-eye" onclick="toggleLayer('${q}')" aria-label="${isVisible ? 'Сховати' : 'Показати'} чергу ${q} на мапі">${isVisible ? 'Сховати' : 'Показати'}</button></div><div class="address-list" id="list-${q}">${addresses.map(a => `<button type="button" class="address-item" onclick="focusAddr('${q}','${jsArg(a)}')">${a}</button>`).join('')}</div>`;
             }
             return html;
         }
