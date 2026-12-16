@@ -241,7 +241,7 @@
         }
 
         function getQIcon(q, isLight, zoom) {
-            const s = zoom <= 14 ? 15 : (zoom === 15 ? 23 : 34);
+            const s = zoom <= 14 ? 13 : (zoom === 15 ? 20 : 30);
             return L.divIcon({
                 className: '',
                 html: `<svg class="lamp${isLight ? ' on' : ''}" style="--q:${QUEUE_CONFIG[q].color}"><use href="#lamp"/></svg>`,
