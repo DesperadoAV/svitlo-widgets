@@ -68,7 +68,7 @@ export async function webPush(keys, sub, msg, { ttl = 3600, urgency = "high", su
   try {
     const r = await fetch(sub.endpoint, { method: "POST", body, headers: {
       authorization: await vapidHeader(keys, sub.endpoint, subject), "content-encoding": "aes128gcm", "content-type": "application/octet-stream",
-      ttl: String(ttl), urgency } });
+      ttl: String(ttl), urgency }, signal: AbortSignal.timeout(15000) });
     return r.status;
   } catch (e) { return 0; }
 }

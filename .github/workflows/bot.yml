@@ -13,6 +13,9 @@ on:
     paths: ['bot/**', '.github/workflows/bot.yml']
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency: { group: bot-deploy, cancel-in-progress: false }
 
 jobs:
@@ -20,6 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v5
         with: { node-version: '24' }
 
@@ -104,7 +108,7 @@ jobs:
         working-directory: bot
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx --yes wrangler@4 deploy
+        run: npx --yes wrangler@4.174.0 deploy
 
       - name: Токени (бот, Firebase) → Cloudflare
         if: steps.sec.outputs.go == '1'
@@ -114,10 +118,10 @@ jobs:
           BT: ${{ secrets.BOT_TOKEN }}
           FCM: ${{ secrets.FCM_SERVICE_ACCOUNT }}
         run: |
-          if [ -n "$BT" ]; then printf '%s' "$BT" | npx --yes wrangler@4 secret put BOT_TOKEN; fi
+          if [ -n "$BT" ]; then printf '%s' "$BT" | npx --yes wrangler@4.174.0 secret put BOT_TOKEN; fi
           if [ -n "$FCM" ]; then
             echo "$FCM" | jq -e '.private_key and .client_email and .project_id' >/dev/null || { echo "::error::FCM_SERVICE_ACCOUNT — не той файл: потрібен ключ сервісного акаунта Firebase (Project settings → Service accounts → Generate new private key)"; exit 1; }
-            printf '%s' "$FCM" | npx --yes wrangler@4 secret put FCM_SA
+            printf '%s' "$FCM" | npx --yes wrangler@4.174.0 secret put FCM_SA
           else echo "::notice::Немає секрету FCM_SERVICE_ACCOUNT — сповіщення в застосунок (Firebase) поки вимкнені, у Telegram працюють"; fi
 
       - name: Налаштувати бота (вебхук, команди)

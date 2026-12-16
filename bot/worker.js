@@ -205,9 +205,9 @@ function statusJson(S) {
 async function tg(env, method, body, quiet) {
   let j;
   try {
-    const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
     j = await r.json();
-  } catch (e) { j = { ok: false, description: String(e && e.message || e) }; }
+  } catch (e) { j = { ok: false, timeout: !!e && e.name === "TimeoutError", description: String(e && e.message || e) }; }
   if (!j.ok && !quiet && !/not modified/i.test(String(j.description || ""))) await logErr(env, method, j).catch(() => {});
   return j;
 }
@@ -673,6 +673,7 @@ async function drain(env, max) {
     if (stop) { back.push(r.id); continue; }
     const j = await tg(env, "sendMessage", { chat_id: r.chat_id, text: r.text, parse_mode: "HTML", disable_web_page_preview: true });
     if (j.ok) { done.push(r.id); okn++; }
+    else if (j.timeout) { stop = true; done.push(r.id); }                                // відповіді не дочекались, але могло дійти — не дублюємо; решта наступного разу
     else if (j.error_code === 429) { stop = true; back.push(r.id); }                     // Telegram просить пригальмувати — решта наступного разу
     else if (j.error_code === 403 || /chat not found|deactivated|blocked/i.test(String(j.description || ""))) { done.push(r.id); gone.push(r.chat_id); }
     else if (r.tries >= 3) done.push(r.id);
@@ -840,7 +841,7 @@ async function fcmToken(env, force) {
   const iat = Math.floor(now / 1000), aud = sa.token_uri || "https://oauth2.googleapis.com/token";
   const unsigned = b64uStr(JSON.stringify({ alg: "RS256", typ: "JWT" })) + "." + b64uStr(JSON.stringify({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/firebase.messaging", aud, iat, exp: iat + 3600 }));
   const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned));
-  const r = await fetch(aud, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "grant_type=" + encodeURIComponent("urn:ietf:params:oauth:grant-type:jwt-bearer") + "&assertion=" + unsigned + "." + b64u(sig) });
+  const r = await fetch(aud, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "grant_type=" + encodeURIComponent("urn:ietf:params:oauth:grant-type:jwt-bearer") + "&assertion=" + unsigned + "." + b64u(sig), signal: AbortSignal.timeout(15000) });
   const j = await r.json().catch(() => ({}));
   if (!j.access_token) throw new Error("Google не видав доступ: " + (j.error_description || j.error || r.status));
   FCM_TOK = { t: j.access_token, exp: now + (Math.min(+j.expires_in || 3600, 3600) - 120) * 1000 };
@@ -850,7 +851,7 @@ async function fcmToken(env, force) {
 async function fcmSend(env, tpc, data, ttl, again, device) {   // tpc — тема; device — замість теми один телефон (пробне)
   const sa = JSON.parse(env.FCM_SA), tok = await fcmToken(env, again);
   const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, { method: "POST", headers: { authorization: "Bearer " + tok, "content-type": "application/json" },
-    body: JSON.stringify({ message: { ...(device ? { token: device } : { topic: tpc }), data, android: { priority: "HIGH", ttl } } }) });
+    body: JSON.stringify({ message: { ...(device ? { token: device } : { topic: tpc }), data, android: { priority: "HIGH", ttl } } }), signal: AbortSignal.timeout(15000) });
   if (r.status === 401 && !again) return fcmSend(env, tpc, data, ttl, true, device);
   if (!r.ok) { const t = await r.text().catch(() => ""); if (!device) await fcmErr(env, `${tpc}: ${r.status} ${t.slice(0, 200)}`); return device ? t.slice(0, 200) || String(r.status) : false; }
   if (!device) await statAdd(env, "app", 1);
@@ -874,6 +875,15 @@ async function fcmErr(env, d) {
   await kvSet(env, "pub:fcmerr", JSON.stringify(l.slice(-10)));
 }
 
+// Сторінка відкрита для всіх, тож після вдалого налаштування хвилину показуємо готову відповідь і не смикаємо Telegram
+async function setupPage(env, origin) {
+  await init(env);
+  const c = JSON.parse(await kvGet(env, "pub:setup") || "null");
+  if (c && Date.now() - c.at < 60000) return c.t;
+  const t = await setup(env, origin);
+  if (t.includes("✅ Вебхук") && !t.includes("❌")) await kvSet(env, "pub:setup", JSON.stringify({ at: Date.now(), t }));
+  return t;
+}
 async function setup(env, origin) {
   const out = [];
   if (!env.BOT_TOKEN) return "❌ Немає секрету BOT_TOKEN. Cloudflare → цей воркер → Settings → Variables and Secrets → Add → Secret: BOT_TOKEN = токен від @BotFather.";
@@ -931,7 +941,7 @@ export default {
         return new Response(JSON.stringify(u.searchParams.get("w") ? await drainWeb(env, 40) : await drain(env, 40)), { headers: { "content-type": "application/json" } });
       }
       if (p.startsWith("/wp/")) return await webApi(req, env, p);
-      if (p === "/setup") return new Response(await setup(env, u.origin), { headers: { "content-type": "text/plain; charset=utf-8" } });
+      if (p === "/setup") return new Response(await setupPage(env, u.origin), { headers: { "content-type": "text/plain; charset=utf-8" } });
       await init(env);
       let sn = null; try { sn = JSON.parse(await kvGet(env, "pub:snap") || "null"); } catch (e) {}
       const st = !sn ? "даних ще не було (вони з'являться після першого звернення)" : (sn.S ? `дані від ${fmtTime(sn.S.now)}, ${fmtDate(sn.S.now)}` : "даних немає") + (sn.err && sn.err.at > (sn.at || 0) ? `\n⚠️ Останнє звернення до основного бота (${fmtTime(sn.err.at)}): ${sn.err.msg}` : "");

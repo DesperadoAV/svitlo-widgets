@@ -18,7 +18,7 @@ const FAKE = { v:1, today:"17.11.2026", tomorrow:"18.11.2026", kyiv_offset_min:1
            {name:"4.1",state:"on",since:NOW-3600000,today:[],tomorrow:null},
            {name:"6.1",state:"off",since:NOW-2*3600000,today:[["12:00","16:00"]],tomorrow:null} ] };
 const Q = n => FAKE.queues.find(q=>q.name===n);
-let tgl=[], fcm=[], oauth=0, BLOCKED=new Set(), RATE=0, mainHits=0;
+let tgl=[], fcm=[], oauth=0, BLOCKED=new Set(), HUNG=new Set(), RATE=0, mainHits=0;
 globalThis.fetch=async(u,o={})=>{ u=String(u); let b={}; try{b=JSON.parse(o.body)}catch(e){}
   if(u==="https://svitlo-main.test/api/status"){ mainHits++; return new Response(JSON.stringify({...FAKE,now:NOW})); }
   if(u==="https://oauth2.googleapis.com/token"){ oauth++;
@@ -29,6 +29,7 @@ globalThis.fetch=async(u,o={})=>{ u=String(u); let b={}; try{b=JSON.parse(o.body
   if(u.startsWith("https://fcm.googleapis.com/")){ fcm.push({u,auth:o.headers.authorization,m:b.message}); return new Response("{}"); }
   if(u.includes("api.telegram.org/botPUB")){ const m=u.split("/").pop();
     if(m==="sendMessage" && BLOCKED.has(b.chat_id)) return new Response(JSON.stringify({ok:false,error_code:403,description:"Forbidden: bot was blocked by the user"}));
+    if(m==="sendMessage" && HUNG.delete(b.chat_id)) { tgl.push({m,b}); throw new DOMException("timeout","TimeoutError"); }   // доставлено, але відповідь не прийшла
     if(m==="sendMessage" && RATE && tgl.filter(x=>x.m==="sendMessage").length>=RATE) { RATE=0; return new Response(JSON.stringify({ok:false,error_code:429,description:"Too Many Requests: retry after 3"})); }
     tgl.push({m,b}); return new Response(JSON.stringify({ok:true,result:{message_id:500+tgl.length}})); }
   throw new Error("тест не має ходити в інтернет: "+u); };
@@ -113,7 +114,8 @@ later(2); pr=await PT({token:devTok}); chk("…за 2 хв — знову мож
 // головна сторінка й /setup
 let t=await (await B("/")).text(); chk("головна сторінка: кількість підписаних, Firebase налаштовано", /підписаних на сповіщення: \d+/.test(t) && t.includes("Firebase: налаштовано"), t.split("\n").slice(2,5).join(" | "));
 t=await (await B("/setup")).text(); chk("/setup перевіряє Firebase", t.includes("📲 Firebase: ✅ (проєкт svitlo-test)"), t.replace(/\n/g," | "));
-penv.FCM_SA='{"bad":1}'; t=await (await B("/setup")).text(); chk("…неправильний ключ — зрозуміла помилка", /Firebase: ❌ .*не той файл/.test(t));
+const n0=tgl.length; await B("/setup"); chk("/setup удруге за хвилину — готова відповідь, Telegram не смикаємо", tgl.length===n0, tgl.length-n0);
+later(2); penv.FCM_SA='{"bad":1}'; t=await (await B("/setup")).text(); chk("…неправильний ключ — зрозуміла помилка", /Firebase: ❌ .*не той файл/.test(t));
 const cmds=tgl.filter(x=>x.m==="setMyCommands").pop(); chk("команди бота: start, status, schedule, compare, notify, queues, help; вебхук приймає кнопки", cmds && cmds.b.commands.map(c=>c.command).join(",")==="start,status,schedule,compare,notify,queues,help" && tgl.filter(x=>x.m==="setWebhook").pop().b.allowed_updates.includes("callback_query"), cmds && cmds.b.commands.map(c=>c.command).join(","));
 
 // 📅 графік з'явився / змінився — для тих, хто підписаний на черги і не вимкнув «📅»
@@ -151,5 +153,10 @@ chk("змінили й одразу повернули як було — без 
 Q("3.2").today=[["20:30","21:00"]]; T=await run(3);
 chk("з'явився графік на сьогодні — теж повідомляє", to(2001).length===1 && to(2001)[0].b.text.startsWith("📅 <b>З'явився графік на сьогодні</b> · 18.11, середа") && to(2001)[0].b.text.includes("20:30 – 21:00"), to(2001).map(x=>x.b.text).join(" / ").replace(/\n/g," | "));
 chk("усе розіслано", sqlite.prepare("SELECT COUNT(*) n FROM outbox").get().n===0);
+// Telegram «завис» на одному повідомленні: воно могло дійти — не дублюємо; решта йде наступним запуском
+sqlite.exec("DELETE FROM outbox"); const put=sqlite.prepare("INSERT INTO outbox(chat_id,text,at) VALUES(?,?,?)"); for(const c of [9001,9002]) put.run(c,"тест-межа",NOW);
+HUNG.add(9001); const got=c=>tgl.filter(x=>x.m==="sendMessage"&&x.b.chat_id===c&&x.b.text==="тест-межа").length;
+for(let k=0;k<4;k++){ later(3); await tick(); }
+chk("обрив за часом: зависле — один раз, наступне дійшло", got(9001)===1 && got(9002)===1, got(9001)+" / "+got(9002));
 console.log(errs.length?"\n❌ ПРОВАЛЕНО: "+errs.join("; "):"\nУСЕ ПРОЙДЕНО");
 if (errs.length) process.exit(1);
