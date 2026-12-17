@@ -115,7 +115,7 @@ await pg.click('.set-btn'); await pg.click('.look-opt:has(input[value="lamp"])')
 L1 = await look();
 chk('назад «Лампочки» — знову лампочки, як типово', L1.lamps === 6 && L1.pins.length === 0 && L1.shadows === 0 && L1.sel === 'lamp' && L1.saved === null && !L1.body.includes('drops'), JSON.stringify(L1));
 // ⚙ Налаштування → «Черги на мапі»: показати / сховати чергу (у «Будинках» кнопок «Сховати» більше немає)
-const qs = () => pg.evaluate(() => ({ sw: [...document.querySelectorAll('#set-queues input')].map(i => i.dataset.q + (i.checked ? '+' : '-')).join(' '), onMap: document.querySelectorAll('.leaflet-marker-icon .lamp').length, off: [...document.querySelectorAll('#menu-list .q-off')].map(e => e.closest('.q-info-box').innerText.trim()) }));
+const qs = () => pg.evaluate(() => ({ sw: [...document.querySelectorAll('#set-queues input')].map(i => i.dataset.q + (i.checked ? '+' : '-')).join(' '), onMap: document.querySelectorAll('.leaflet-marker-icon .lamp').length, off: [...document.querySelectorAll('#menu-list .q-info-box .q-off')].map(e => e.closest('.q-info-box').innerText.trim()) }));
 let Q1 = await qs();
 chk('у Налаштуваннях 6 перемикачів черг, усі ввімкнені', Q1.sw === '1.1+ 2.1+ 3.1+ 3.2+ 4.1+ 6.1+' && Q1.onMap === 6 && Q1.off.length === 0, JSON.stringify(Q1));
 await pg.click('.q-sw:has(input[data-q="3.1"])'); await pg.waitForTimeout(200);
@@ -151,6 +151,13 @@ await pg.evaluate(() => updateData()); await pg.waitForFunction(() => !isUpdatin
 chk('дані оновились — сховані лишились схованими, список відкритий', H.onMap === 7 && H.rows.includes('Дельфін"-'), JSON.stringify(H));
 await pg.reload(); await pg.waitForFunction(() => Object.keys(queueMarkers).length === 6 && !isUpdating, null, { timeout: 10000 }); H = await hs();
 chk('після перезавантаження — вибір будинків запам\'ятався', H.onMap === 7, JSON.stringify(H));
+const loaded = () => pg.waitForFunction(() => Object.keys(queueMarkers).length === 6 && !isUpdating, null, { timeout: 10000 });
+await pg.click('.set-btn'); await pg.click('.q-sw:has(input[data-q="1.1"])'); await pg.click('.q-sw:has(input[data-q="2.1"])');
+await pg.reload(); await loaded(); Q1 = await qs();
+chk('вимкнули черги 1.1 і 2.1, перезавантажили — лишились вимкненими', Q1.sw === '1.1- 2.1- 3.1+ 3.2+ 4.1+ 6.1+' && Q1.onMap === 4 && Q1.off.length === 2, JSON.stringify(Q1));
+await pg.click('.set-btn'); await pg.click('.q-sw:has(input[data-q="1.1"])'); await pg.click('.q-sw:has(input[data-q="2.1"])');
+await pg.reload(); await loaded(); Q1 = await qs();
+chk('увімкнули назад, перезавантажили — увімкнені, сховані будинки й далі сховані', Q1.sw === '1.1+ 2.1+ 3.1+ 3.2+ 4.1+ 6.1+' && Q1.onMap === 7, JSON.stringify(Q1));
 chk('у розділі «Черги» схований об\'єкт має позначку «сховано»', await pg.evaluate(() => [...document.querySelectorAll('#menu-list .address-item')].some(b => /Дельфін"\s+сховано/.test(b.textContent))));
 await pg.evaluate(() => map.setZoom(16, { animate: false }));
 await pg.click('.set-btn'); await pg.click('.set-open[aria-controls="set-list-1.1"]'); await house('Дельфін').click(); await house("під'їзд 3").click(); H = await hs();
