@@ -40,6 +40,18 @@
         .lamp { display: block; width: 100%; height: 100%; overflow: visible; --glass: var(--dark); --wire: none; }
         .lamp.on { --glass: var(--lit); --wire: var(--ink); border-radius: 50%; box-shadow: 0 0 7px 3px rgba(255,212,59,0.6); background: rgba(255,212,59,0.6); }
         .lamp.k { flex: none; width: 24px; height: 30px; }   /* та сама лампочка в поясненнях */
+        /* Інший вигляд (вибирається в ⚙ Налаштуваннях): краплі, як було до 16.12 — кольорова = світло є, сіра = немає */
+        .pin { display: block; flex: none; background: center bottom / contain no-repeat; }
+        .pin.k { width: 18px; height: 30px; }
+        body:not(.drops) .for-drop, body.drops .for-lamp { display: none !important; }
+        /* картинки крапель вантажаться лише у вигляді «Краплі» (і дві — у Налаштуваннях) */
+        body.drops [data-pin="red"] { background-image: url(https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png); }
+        body.drops [data-pin="blue"], #setModal [data-pin="blue"] { background-image: url(https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png); }
+        body.drops [data-pin="violet"] { background-image: url(https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-violet.png); }
+        body.drops [data-pin="gold"] { background-image: url(https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-gold.png); }
+        body.drops [data-pin="orange"] { background-image: url(https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-orange.png); }
+        body.drops [data-pin="green"] { background-image: url(https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png); }
+        body.drops [data-pin="grey"], #setModal [data-pin="grey"] { background-image: url(https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-grey.png); }
         .nez-wrap { box-sizing: border-box; width: 100%; height: 100%; background: white; border: 2px solid var(--ink); border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(22,50,79,0.5); }
         .nez-wrap img { width: 80%; height: 80%; object-fit: contain; }
 
@@ -58,6 +70,18 @@
         .zoom-ctrl { position: absolute; right: 12px; bottom: calc(var(--bar) + var(--safe) + 30px); z-index: 999; display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 2px 8px rgba(22,50,79,0.28); }
         .z-btn { width: 44px; height: 44px; padding: 0; border: none; background: none; font-size: 24px; cursor: pointer; user-select: none; -webkit-user-select: none; }
         .z-btn + .z-btn { border-top: 1px solid var(--line); }
+        .set-btn { position: absolute; right: 12px; bottom: calc(var(--bar) + var(--safe) + 30px + 89px + 10px); z-index: 999; width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; border: none; border-radius: 10px; background: #fff; box-shadow: 0 2px 8px rgba(22,50,79,0.28); cursor: pointer; }
+        .set-btn svg { width: 24px; height: 24px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+        .set-h { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+        .look { display: flex; gap: 10px; }
+        .look-opt { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 8px 12px; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; font-size: 15px; font-weight: 600; }
+        .look-opt input { position: absolute; opacity: 0; pointer-events: none; }
+        .look-opt.sel { border-color: var(--link); background: #eef5fb; }
+        .look-opt.focus { outline: 3px solid var(--link); outline-offset: 2px; }
+        .look-pics { display: flex; align-items: flex-end; gap: 10px; height: 30px; }
+        .look-mark { font-size: 13px; font-weight: 400; color: var(--link); visibility: hidden; }
+        .look-opt.sel .look-mark { visibility: visible; }
 
         .q-menu { position: absolute; left: 0; right: 0; bottom: calc(var(--bar) + var(--safe)); margin: 0 auto; max-width: 520px; max-height: 65vh; background: white; border-radius: 14px 14px 0 0; display: none; flex-direction: column; z-index: 1001; box-shadow: 0 -4px 20px rgba(22,50,79,0.3); overflow: hidden; }
         .q-title { padding: 14px 16px 10px; font-size: 18px; font-weight: 700; }
@@ -120,6 +144,7 @@
         <button type="button" class="z-btn" onclick="map.zoomIn()" aria-label="Наблизити">+</button>
         <button type="button" class="z-btn" onclick="map.zoomOut()" aria-label="Віддалити">−</button>
     </div>
+    <button type="button" class="set-btn" onclick="toggleModal('setModal')" aria-label="Налаштування" title="Налаштування"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 
     <div class="q-menu" id="qMenu">
         <div class="q-title">Будинки й Пункти Незламності</div>
@@ -131,9 +156,12 @@
             <button type="button" class="close-x" aria-label="Закрити" onclick="toggleModal('infoModal')">×</button>
             <div id="page-main" class="info-page active">
                 <span class="modal-title">Як читати мапу</span>
-                <p class="modal-text"><svg class="lamp k on" style="--q:#3498db" aria-hidden="true"><use href="#lamp"/></svg><span>Жовта лампочка: світло є</span></p>
-                <p class="modal-text"><svg class="lamp k" style="--q:#3498db" aria-hidden="true"><use href="#lamp"/></svg><span>Темна лампочка: світла немає</span></p>
-                <p class="modal-note">Колір обідка показує чергу. Натисніть на лампочку, щоб побачити адресу й час оновлення. Окремі черги можна сховати в розділі «Будинки».</p>
+                <p class="modal-text for-lamp"><svg class="lamp k on" style="--q:#3498db" aria-hidden="true"><use href="#lamp"/></svg><span>Жовта лампочка: світло є</span></p>
+                <p class="modal-text for-lamp"><svg class="lamp k" style="--q:#3498db" aria-hidden="true"><use href="#lamp"/></svg><span>Темна лампочка: світла немає</span></p>
+                <p class="modal-note for-lamp">Колір обідка показує чергу. Натисніть на лампочку, щоб побачити адресу й час оновлення. Окремі черги можна сховати в розділі «Будинки».</p>
+                <p class="modal-text for-drop"><i class="pin k" data-pin="blue"></i><span>Кольорова крапля: світло є</span></p>
+                <p class="modal-text for-drop"><i class="pin k" data-pin="grey"></i><span>Сіра крапля: світла немає</span></p>
+                <p class="modal-note for-drop">Колір краплі показує чергу. Натисніть на краплю, щоб побачити адресу й час оновлення. Окремі черги можна сховати в розділі «Будинки».</p>
                 <button type="button" class="nav-btn" onclick="showPage('page-tg')">Канали в Telegram <span class="go">Показати</span></button>
                 <button type="button" class="nav-btn" onclick="showPage('page-vb')">Канали у Viber <span class="go">Показати</span></button>
             </div>
@@ -182,20 +210,59 @@
         </div>
     </div>
 
+    <div class="modal" id="setModal" onclick="toggleModal('setModal')">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <button type="button" class="close-x" aria-label="Закрити" onclick="toggleModal('setModal')">×</button>
+            <span class="modal-title">Налаштування</span>
+            <div class="set-h" id="look-h">Вигляд будинків на мапі</div>
+            <div class="look" role="radiogroup" aria-labelledby="look-h">
+                <label class="look-opt"><input type="radio" name="look" value="lamp" onchange="setLook(this.value)"><span class="look-pics" aria-hidden="true"><svg class="lamp k on" style="--q:#3498db"><use href="#lamp"/></svg><svg class="lamp k" style="--q:#3498db"><use href="#lamp"/></svg></span>Лампочки<span class="look-mark">✓ вибрано</span></label>
+                <label class="look-opt"><input type="radio" name="look" value="drop" onchange="setLook(this.value)"><span class="look-pics" aria-hidden="true"><i class="pin k" data-pin="blue"></i><i class="pin k" data-pin="grey"></i></span>Краплі<span class="look-mark">✓ вибрано</span></label>
+            </div>
+            <p class="modal-note" style="margin: 14px 0 0;">Вибір запам'ятовується на цьому телефоні чи комп'ютері.</p>
+        </div>
+    </div>
+
     <script>
         const DOC_ID = "2PACX-1vTDv155RMF-zxABtNBXm81ycd6eLswlpDqowPApt-ffwOn1q9J32hZucYSGvCMBDV0RpB1qfrRsHELs";
         const MAP_DATA_GID = "1910800617";
         const CHART_URL = "https://raw.githubusercontent.com/amvasylets/Svitlo_in_Slavutych/refs/heads/main/charts/summary_today.png";
         const CASTLE_URL = "https://raw.githubusercontent.com/DesperadoAV/sandbox/main/castle_blue.png";
 
+        // pin — колір краплі (картинки, як на мапі до 16.12); сіра крапля — світла немає
         const QUEUE_CONFIG = {
-            "1.1": { gid: "0", color: "#ff0000" },
-            "2.1": { gid: "1407012161", color: "#3498db" },
-            "3.1": { gid: "774761347", color: "#9900ff" },
-            "3.2": { gid: "1047238720", color: "#ffcc00" },
-            "4.1": { gid: "877384835", color: "#ff9900" },
-            "6.1": { gid: "1811736051", color: "#009933" }
+            "1.1": { gid: "0", color: "#ff0000", pin: "red" },
+            "2.1": { gid: "1407012161", color: "#3498db", pin: "blue" },
+            "3.1": { gid: "774761347", color: "#9900ff", pin: "violet" },
+            "3.2": { gid: "1047238720", color: "#ffcc00", pin: "gold" },
+            "4.1": { gid: "877384835", color: "#ff9900", pin: "orange" },
+            "6.1": { gid: "1811736051", color: "#009933", pin: "green" }
         };
+        const pinUrl = c => `https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-${c}.png`;
+        const PIN_SHADOW = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png';
+
+        // Вигляд будинків: лампочки (типово) або краплі. Запам'ятовується в браузері
+        const LOOK_KEY = 'svitlo-map-look';
+        let LOOK = 'lamp';
+        try { if (localStorage.getItem(LOOK_KEY) === 'drop') LOOK = 'drop'; } catch (e) {}
+        document.body.classList.toggle('drops', LOOK === 'drop');
+        function showLookChoice() {
+            document.querySelectorAll('input[name="look"]').forEach(i => { i.checked = (i.value === LOOK); i.closest('.look-opt').classList.toggle('sel', i.checked); });
+        }
+        document.querySelectorAll('input[name="look"]').forEach(i => {
+            i.addEventListener('focus', () => { let kb = false; try { kb = i.matches(':focus-visible'); } catch (e) {} i.closest('.look-opt').classList.toggle('focus', kb); });
+            i.addEventListener('blur', () => i.closest('.look-opt').classList.remove('focus'));
+        });
+        function setLook(v) {
+            LOOK = (v === 'drop') ? 'drop' : 'lamp';
+            try { if (LOOK === 'drop') localStorage.setItem(LOOK_KEY, 'drop'); else localStorage.removeItem(LOOK_KEY); } catch (e) {}
+            document.body.classList.toggle('drops', LOOK === 'drop');
+            const z = map.getZoom();
+            for (let q in layers) layers[q].eachLayer(m => m.setIcon(getQIcon(q, m._isLight, z)));
+            showLookChoice();
+        }
+        showLookChoice();
+
 
         const PUNKT_NEZLAMNOSTI = [
             { name: "Загальноміський бібліотечно-інформаційний центр", lat: 51.523402, lng: 30.761510 },
@@ -241,6 +308,13 @@
         }
 
         function getQIcon(q, isLight, zoom) {
+            if (LOOK === 'drop') {   // крапля — ті самі картинка й розміри, що були раніше
+                const size = zoom <= 14 ? 12 : (zoom === 15 ? 24 : 32);
+                return new L.Icon({
+                    iconUrl: pinUrl(isLight ? QUEUE_CONFIG[q].pin : 'grey'), shadowUrl: PIN_SHADOW,
+                    iconSize: [size * 0.6, size], iconAnchor: [size * 0.3, size], shadowSize: [size, size], popupAnchor: [0, -size]
+                });
+            }
             const s = zoom <= 14 ? 13 : (zoom === 15 ? 20 : 30);
             return L.divIcon({
                 className: '',
@@ -510,7 +584,7 @@ function applyQueue(q, rows, ext) {
         const row = own
             ? resolveRow(`ext|${q}|${key}`, own.isLight, own.updatedText, EXT_STALE_ACCEPT_MS)
             : resolveRow(`${q}|${key}`, r[5]?.trim().toLowerCase() === 'y', r[8] || '');
-        const html = `<b>${r[1]}</b>${r[2] ? `<br>${r[2]}` : ''}<div class="pop-st"><svg class="lamp k${row.isLight ? ' on' : ''}" style="--q:${conf.color}" aria-hidden="true"><use href="#lamp"/></svg>${row.isLight ? 'Світло є' : 'Світла немає'}</div><small class="pop-q">Черга ${q}. Оновлено: ${row.updatedText}</small>`;
+        const html = `<b>${r[1]}</b>${r[2] ? `<br>${r[2]}` : ''}<div class="pop-st"><svg class="lamp k for-lamp${row.isLight ? ' on' : ''}" style="--q:${conf.color}" aria-hidden="true"><use href="#lamp"/></svg><i class="pin k for-drop" data-pin="${row.isLight ? conf.pin : 'grey'}"></i>${row.isLight ? 'Світло є' : 'Світла немає'}</div><small class="pop-q">Черга ${q}. Оновлено: ${row.updatedText}</small>`;
 
         let m = current[key];
         if (!m) {
