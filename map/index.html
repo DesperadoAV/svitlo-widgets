@@ -62,7 +62,8 @@
 
         /* Нижня панель: усі розділи з підписами, дістати великим пальцем */
         .bar { position: absolute; left: 0; right: 0; bottom: 0; height: var(--bar); padding-bottom: var(--safe); z-index: 1001; display: flex; justify-content: center; background: var(--ink); }
-        .ui-btn { flex: 1 1 0; max-width: 130px; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0 2px; border: none; background: none; color: #fff; font-size: 13px; line-height: 1.1; cursor: pointer; user-select: none; -webkit-user-select: none; }
+        .ui-btn { flex: 1 1 auto; max-width: 130px; min-width: 0; white-space: nowrap; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0 2px; border: none; background: none; color: #fff; font-size: 13px; line-height: 1.1; cursor: pointer; user-select: none; -webkit-user-select: none; }
+        @media (max-width: 374px) { .ui-btn { font-size: 12px; } .bar-zoom { gap: 4px; padding-right: 6px; } .bz { width: 32px; } }   /* вузькі телефони: «Налаштування» має влізти */
         .ui-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
         .ui-btn:hover, .ui-btn:active { background: rgba(255,255,255,0.12); }
         .ui-btn:focus-visible { outline-color: var(--lit); outline-offset: -4px; }
@@ -70,8 +71,13 @@
         .zoom-ctrl { position: absolute; right: 12px; bottom: calc(var(--bar) + var(--safe) + 30px); z-index: 999; display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 2px 8px rgba(22,50,79,0.28); }
         .z-btn { width: 44px; height: 44px; padding: 0; border: none; background: none; font-size: 24px; cursor: pointer; user-select: none; -webkit-user-select: none; }
         .z-btn + .z-btn { border-top: 1px solid var(--line); }
-        .set-btn { position: absolute; right: 12px; bottom: calc(var(--bar) + var(--safe) + 30px + 89px + 10px); z-index: 999; width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; border: none; border-radius: 10px; background: #fff; box-shadow: 0 2px 8px rgba(22,50,79,0.28); cursor: pointer; }
-        .set-btn svg { width: 24px; height: 24px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        /* На телефоні наближають пальцями — кнопки +/− лише на комп'ютері (варіант 1). Варіант 2 (body.zbar) — + і − у нижній панелі */
+        @media (hover: none) and (pointer: coarse) { .zoom-ctrl { display: none; } }
+        .bar-zoom { display: none; flex: none; align-items: center; gap: 6px; padding: 0 8px 0 4px; }
+        body.zbar .bar-zoom { display: flex; }
+        body.zbar .zoom-ctrl { display: none; }
+        .bz { width: 36px; height: 36px; padding: 0; border: none; border-radius: 8px; background: rgba(255,255,255,0.14); color: #fff; font-size: 22px; line-height: 36px; cursor: pointer; }
+        .bz:active { background: rgba(255,255,255,0.28); }
 
         .set-body { overflow-y: auto; margin: 0 -10px; padding: 0 10px 2px; }
         .set-h { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
@@ -100,9 +106,13 @@
         .q-header { display: flex; align-items: stretch; border-top: 1px solid var(--line); }
         .q-header button { border: none; background: none; cursor: pointer; min-height: 48px; }
         .q-header button:focus-visible, .address-item:focus-visible { outline-offset: -3px; }
-        .q-info-box { flex: 1; display: flex; align-items: center; gap: 12px; padding: 0 16px; font-weight: 600; text-align: left; }
+        .q-info-box { flex: 1; display: flex; align-items: center; gap: 12px; padding: 6px 16px; font-weight: 600; text-align: left; }
+        .q-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+        .q-st { font-size: 13px; font-weight: 400; color: var(--quiet); }   /* стан черги з таблиці (як було в розділі «Черги») */
+        .q-chev { flex: none; color: var(--quiet); font-size: 18px; transition: transform .15s; }
+        .q-header.open .q-chev { transform: rotate(90deg); }
         .q-color-box { flex: none; width: 16px; height: 16px; border-radius: 3px; }
-        .q-off { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--quiet); }   /* черга схована в Налаштуваннях */
+        .q-off { font-size: 13px; font-weight: 400; color: var(--quiet); }   /* черга схована в Налаштуваннях */
 
         .address-list { display: none; background: var(--soft); }
         .address-item { display: block; width: 100%; box-sizing: border-box; padding: 12px 16px 12px 44px; border: none; border-top: 1px solid var(--line); background: none; text-align: left; cursor: pointer; font-size: 14px; }
@@ -123,10 +133,6 @@
         .go { color: var(--link); font-weight: 400; font-size: 14px; }
         .back-btn { align-self: flex-start; min-height: 40px; padding: 0 8px 0 0; margin-bottom: 4px; background: none; border: none; color: var(--link); cursor: pointer; }
 
-        .fc-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; }
-        .fc-row b { flex: none; }
-        .fc-row span:last-child { margin-left: auto; text-align: right; }
-        #forecast-list { overflow-y: auto; }
 
         @media (min-width: 900px) {
             .q-menu { left: 16px; right: auto; bottom: calc(var(--bar) + 16px); width: 340px; max-height: 70vh; border-radius: 14px; }
@@ -145,20 +151,20 @@
     <div id="map"></div>
 
     <nav class="bar">
-        <button type="button" class="ui-btn side-btn" onclick="toggleMenu()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13zM9 12h6M9 16h6"/></svg>Будинки</button>
-        <button type="button" class="ui-btn forecast-btn" onclick="toggleModal('forecastModal')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Черги</button>
+        <button type="button" class="ui-btn set-btn" onclick="toggleModal('setModal')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Налаштування</button>
+        <button type="button" class="ui-btn side-btn" onclick="toggleMenu()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13zM9 12h6M9 16h6"/></svg>Черги</button>
         <button type="button" class="ui-btn graph-btn" onclick="toggleModal('graphModal')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4"/></svg>Графік</button>
         <button type="button" class="ui-btn info-btn" onclick="toggleModal('infoModal')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>Довідка</button>
+        <div class="bar-zoom"><button type="button" class="bz" onclick="map.zoomIn()" aria-label="Наблизити">+</button><button type="button" class="bz" onclick="map.zoomOut()" aria-label="Віддалити">−</button></div>
     </nav>
 
     <div class="zoom-ctrl">
         <button type="button" class="z-btn" onclick="map.zoomIn()" aria-label="Наблизити">+</button>
         <button type="button" class="z-btn" onclick="map.zoomOut()" aria-label="Віддалити">−</button>
     </div>
-    <button type="button" class="set-btn" onclick="toggleModal('setModal')" aria-label="Налаштування" title="Налаштування"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 
     <div class="q-menu" id="qMenu">
-        <div class="q-title">Будинки й Пункти Незламності</div>
+        <div class="q-title">Черги й будинки</div>
         <div id="menu-list"></div>
     </div>
 
@@ -202,14 +208,6 @@
                     <a data-link="vb_6.1" href="https://invite.viber.com/?g2=AQBP%2BePVKBjDBFZaVeCnWMT9gn%2Fl2vl2636E%2B9vRvecZjNegiPbNxN93KG90spyY" target="_blank" class="channel-item"><span><i class="q-color-box" style="background:#009933"></i>Черга 6.1</span><span class="go">Відкрити</span></a>
                 </div>
             </div>
-        </div>
-    </div>
-
-    <div class="modal" id="forecastModal" onclick="toggleModal('forecastModal')">
-        <div class="modal-content" onclick="event.stopPropagation()">
-            <button type="button" class="close-x" aria-label="Закрити" onclick="toggleModal('forecastModal')">×</button>
-            <span class="modal-title">Черги</span>
-            <div id="forecast-list"></div>
         </div>
     </div>
 
@@ -403,7 +401,7 @@ const EXT_STALE_ACCEPT_MS = 5 * 60 * 1000; // дані mediadim: старіша 
 const STATE_KEY = 'svitlo_map_state_v1';
 
 let isUpdating = false, lastUpdate = 0, nextTimer = null, needRecheck = true, lastMenuHtml = "";
-const queueMarkers = {}, nezMarkers = [];
+const queueMarkers = {}, nezMarkers = [], queueStatus = {};
 const rowState = loadRowState();
 
 // Шари створюються одразу, щоб меню працювало, навіть якщо якусь чергу не вдалось завантажити
@@ -507,19 +505,11 @@ function applyMainSheet(rows) {
     }
     alertOverlap();
 
-    // Оновлення списку черг (рядки 1-6)
-    let fHtml = "";
+    // Стан черг (рядки 1-6) — показується під назвою черги в розділі «Черги»
     for (let i = 1; i <= 6; i++) {
         const r = rows[i];
-        if (r) {
-            const qNum = clean(r[0]);
-            const statusInfo = clean(r[2]);
-            const manualInfo = clean(r[3]);
-            const color = QUEUE_CONFIG[qNum]?.color || "#333";
-            fHtml += `<div class="fc-row"><i class="q-color-box" style="background:${color}"></i><b>Черга ${qNum}</b><span>${statusInfo} ${manualInfo}</span></div>`;
-        }
+        if (r) queueStatus[clean(r[0])] = `${clean(r[2])} ${clean(r[3])}`.trim();
     }
-    document.getElementById('forecast-list').innerHTML = fHtml;
 
     // Посилання на канали: адмін змінює їх у боті мапи (рядки MapData з ключами tg_… та vb_…)
     applyChannelLinks(rows);
@@ -684,13 +674,15 @@ window.addEventListener('online', onResume);
         function jsArg(t) { return String(t).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
 
         function buildMenuHtml() {
-            let html = `<div class="q-header"><button type="button" class="q-info-box" onclick="toggleAccordion('nez')"><i class="q-color-box" style="background:var(--ink)"></i>Пункти Незламності</button></div><div class="address-list" id="list-nez">${PUNKT_NEZLAMNOSTI.map(p => `<button type="button" class="address-item" onclick="focusNez(${p.lat},${p.lng})">${p.name}</button>`).join('')}</div>`;
+            let html = '';
             for(let q in QUEUE_CONFIG) {
                 const col = QUEUE_CONFIG[q].color;
                 const isVisible = map.hasLayer(layers[q]);
+                const st = queueStatus[q] || '';
                 const addresses = Object.keys(markersStore[q] || {}).sort((a,b) => a.localeCompare(b, 'uk'));
-                html += `<div class="q-header"><button type="button" class="q-info-box" onclick="toggleAccordion('${q}')"><i class="q-color-box" style="background:${col}"></i>Черга ${q}${isVisible ? '' : '<span class="q-off">сховано</span>'}</button></div><div class="address-list" id="list-${q}">${addresses.map(a => `<button type="button" class="address-item" onclick="focusAddr('${q}','${jsArg(a)}')">${a}</button>`).join('')}</div>`;
+                html += `<div class="q-header"><button type="button" class="q-info-box" onclick="toggleAccordion('${q}')"><i class="q-color-box" style="background:${col}"></i><span class="q-txt"><span>Черга ${q}</span>${st ? `<span class="q-st">${st}</span>` : ''}</span>${isVisible ? '' : '<span class="q-off">сховано</span>'}<span class="q-chev" aria-hidden="true">›</span></button></div><div class="address-list" id="list-${q}">${addresses.map(a => `<button type="button" class="address-item" onclick="focusAddr('${q}','${jsArg(a)}')">${a}</button>`).join('')}</div>`;
             }
+            html += `<div class="q-header"><button type="button" class="q-info-box" onclick="toggleAccordion('nez')"><i class="q-color-box" style="background:var(--ink)"></i><span class="q-txt"><span>Пункти Незламності</span></span><span class="q-chev" aria-hidden="true">›</span></button></div><div class="address-list" id="list-nez">${PUNKT_NEZLAMNOSTI.map(p => `<button type="button" class="address-item" onclick="focusNez(${p.lat},${p.lng})">${p.name}</button>`).join('')}</div>`;
             return html;
         }
 
@@ -709,7 +701,7 @@ window.addEventListener('online', onResume);
             const scroll = list.scrollTop;
             lastMenuHtml = html;
             list.innerHTML = html;
-            if (openId && document.getElementById(openId)) document.getElementById(openId).style.display = 'block';
+            if (openId && document.getElementById(openId)) { document.getElementById(openId).style.display = 'block'; document.getElementById(openId).previousElementSibling.classList.add('open'); }
             list.scrollTop = scroll;
         }
 
@@ -728,8 +720,9 @@ window.addEventListener('online', onResume);
         function toggleAccordion(id) {
             const el = document.getElementById(`list-${id}`);
             const state = el.style.display === 'block';
-            document.querySelectorAll('.address-list').forEach(d => d.style.display = 'none');
+            document.querySelectorAll('.address-list').forEach(d => { d.style.display = 'none'; d.previousElementSibling.classList.remove('open'); });
             el.style.display = state ? 'none' : 'block';
+            el.previousElementSibling.classList.toggle('open', !state);
         }
 
         function focusAddr(q, a) { const m = markersStore[q][a]; if(m) { map.setView(m.getLatLng(), 18); m.openPopup(); document.getElementById('qMenu').style.display = 'none'; }}
