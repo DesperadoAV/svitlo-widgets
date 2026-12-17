@@ -73,7 +73,18 @@
         .set-btn { position: absolute; right: 12px; bottom: calc(var(--bar) + var(--safe) + 30px + 89px + 10px); z-index: 999; width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; border: none; border-radius: 10px; background: #fff; box-shadow: 0 2px 8px rgba(22,50,79,0.28); cursor: pointer; }
         .set-btn svg { width: 24px; height: 24px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
+        .set-body { overflow-y: auto; margin: 0 -10px; padding: 0 10px 2px; }
         .set-h { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+        .set-h + .modal-note { margin-top: -6px; }
+        /* Черги на мапі: перемикач на кожну чергу (увімкнено — показано) */
+        .q-sw { display: flex; align-items: center; gap: 12px; min-height: 48px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 600; cursor: pointer; }
+        .q-sw .nm { flex: 1; }
+        .q-sw input { position: absolute; opacity: 0; pointer-events: none; }
+        .sw { flex: none; position: relative; width: 44px; height: 26px; border-radius: 13px; background: #b8c2cc; transition: background .15s; }
+        .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.3); transition: transform .15s; }
+        .q-sw input:checked + .sw { background: var(--link); }
+        .q-sw input:checked + .sw::after { transform: translateX(18px); }
+        .q-sw input:focus-visible + .sw { outline: 3px solid var(--link); outline-offset: 2px; }
         .look { display: flex; gap: 10px; }
         .look-opt { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 8px 12px; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; font-size: 15px; font-weight: 600; }
         .look-opt input { position: absolute; opacity: 0; pointer-events: none; }
@@ -91,7 +102,7 @@
         .q-header button:focus-visible, .address-item:focus-visible { outline-offset: -3px; }
         .q-info-box { flex: 1; display: flex; align-items: center; gap: 12px; padding: 0 16px; font-weight: 600; text-align: left; }
         .q-color-box { flex: none; width: 16px; height: 16px; border-radius: 3px; }
-        .q-header .q-eye { flex: none; padding: 0 16px; color: var(--link); font-size: 14px; }
+        .q-off { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--quiet); }   /* черга схована в Налаштуваннях */
 
         .address-list { display: none; background: var(--soft); }
         .address-item { display: block; width: 100%; box-sizing: border-box; padding: 12px 16px 12px 44px; border: none; border-top: 1px solid var(--line); background: none; text-align: left; cursor: pointer; font-size: 14px; }
@@ -158,10 +169,10 @@
                 <span class="modal-title">Як читати мапу</span>
                 <p class="modal-text for-lamp"><svg class="lamp k on" style="--q:#3498db" aria-hidden="true"><use href="#lamp"/></svg><span>Жовта лампочка: світло є</span></p>
                 <p class="modal-text for-lamp"><svg class="lamp k" style="--q:#3498db" aria-hidden="true"><use href="#lamp"/></svg><span>Темна лампочка: світла немає</span></p>
-                <p class="modal-note for-lamp">Колір обідка показує чергу. Натисніть на лампочку, щоб побачити адресу й час оновлення. Окремі черги можна сховати в розділі «Будинки».</p>
+                <p class="modal-note for-lamp">Колір обідка показує чергу. Натисніть на лампочку, щоб побачити адресу й час оновлення. Окремі черги можна сховати в Налаштуваннях (⚙).</p>
                 <p class="modal-text for-drop"><i class="pin k" data-pin="blue"></i><span>Кольорова крапля: світло є</span></p>
                 <p class="modal-text for-drop"><i class="pin k" data-pin="grey"></i><span>Сіра крапля: світла немає</span></p>
-                <p class="modal-note for-drop">Колір краплі показує чергу. Натисніть на краплю, щоб побачити адресу й час оновлення. Окремі черги можна сховати в розділі «Будинки».</p>
+                <p class="modal-note for-drop">Колір краплі показує чергу. Натисніть на краплю, щоб побачити адресу й час оновлення. Окремі черги можна сховати в Налаштуваннях (⚙).</p>
                 <button type="button" class="nav-btn" onclick="showPage('page-tg')">Канали в Telegram <span class="go">Показати</span></button>
                 <button type="button" class="nav-btn" onclick="showPage('page-vb')">Канали у Viber <span class="go">Показати</span></button>
             </div>
@@ -214,12 +225,17 @@
         <div class="modal-content" onclick="event.stopPropagation()">
             <button type="button" class="close-x" aria-label="Закрити" onclick="toggleModal('setModal')">×</button>
             <span class="modal-title">Налаштування</span>
+            <div class="set-body">
             <div class="set-h" id="look-h">Вигляд будинків на мапі</div>
             <div class="look" role="radiogroup" aria-labelledby="look-h">
                 <label class="look-opt"><input type="radio" name="look" value="lamp" onchange="setLook(this.value)"><span class="look-pics" aria-hidden="true"><svg class="lamp k on" style="--q:#3498db"><use href="#lamp"/></svg><svg class="lamp k" style="--q:#3498db"><use href="#lamp"/></svg></span>Лампочки<span class="look-mark">✓ вибрано</span></label>
                 <label class="look-opt"><input type="radio" name="look" value="drop" onchange="setLook(this.value)"><span class="look-pics" aria-hidden="true"><i class="pin k" data-pin="blue"></i><i class="pin k" data-pin="grey"></i></span>Краплі<span class="look-mark">✓ вибрано</span></label>
             </div>
-            <p class="modal-note" style="margin: 14px 0 0;">Вибір запам'ятовується на цьому телефоні чи комп'ютері.</p>
+            <p class="modal-note" style="margin: 10px 0 22px;">Вибір запам'ятовується на цьому телефоні чи комп'ютері.</p>
+            <div class="set-h">Черги на мапі</div>
+            <p class="modal-note">Вимкніть чергу, щоб сховати її будинки з мапи.</p>
+            <div id="set-queues"></div>
+            </div>
         </div>
     </div>
 
@@ -673,7 +689,7 @@ window.addEventListener('online', onResume);
                 const col = QUEUE_CONFIG[q].color;
                 const isVisible = map.hasLayer(layers[q]);
                 const addresses = Object.keys(markersStore[q] || {}).sort((a,b) => a.localeCompare(b, 'uk'));
-                html += `<div class="q-header"><button type="button" class="q-info-box" onclick="toggleAccordion('${q}')"><i class="q-color-box" style="background:${col}"></i>Черга ${q}</button><button type="button" class="q-eye" onclick="toggleLayer('${q}')" aria-label="${isVisible ? 'Сховати' : 'Показати'} чергу ${q} на мапі">${isVisible ? 'Сховати' : 'Показати'}</button></div><div class="address-list" id="list-${q}">${addresses.map(a => `<button type="button" class="address-item" onclick="focusAddr('${q}','${jsArg(a)}')">${a}</button>`).join('')}</div>`;
+                html += `<div class="q-header"><button type="button" class="q-info-box" onclick="toggleAccordion('${q}')"><i class="q-color-box" style="background:${col}"></i>Черга ${q}${isVisible ? '' : '<span class="q-off">сховано</span>'}</button></div><div class="address-list" id="list-${q}">${addresses.map(a => `<button type="button" class="address-item" onclick="focusAddr('${q}','${jsArg(a)}')">${a}</button>`).join('')}</div>`;
             }
             return html;
         }
@@ -697,9 +713,16 @@ window.addEventListener('online', onResume);
             list.scrollTop = scroll;
         }
 
-        function toggleLayer(q) {
-            map.hasLayer(layers[q]) ? map.removeLayer(layers[q]) : map.addLayer(layers[q]);
-            renderMenu();
+        // ⚙ Налаштування → «Черги на мапі»: показати або сховати будинки черги
+        function buildQueueSwitches() {
+            document.getElementById('set-queues').innerHTML = Object.keys(QUEUE_CONFIG).map(q =>
+                `<label class="q-sw"><i class="q-color-box" style="background:${QUEUE_CONFIG[q].color}"></i><span class="nm">Черга ${q}</span><input type="checkbox" data-q="${q}" onchange="setLayer('${q}', this.checked)"${map.hasLayer(layers[q]) ? ' checked' : ''}><span class="sw" aria-hidden="true"></span></label>`).join('');
+        }
+        function setLayer(q, show) {
+            if (show) map.addLayer(layers[q]); else map.removeLayer(layers[q]);
+            const i = document.querySelector(`#set-queues input[data-q="${q}"]`);
+            if (i) i.checked = map.hasLayer(layers[q]);
+            refreshMenuKeepingState();
         }
 
         function toggleAccordion(id) {
@@ -737,6 +760,7 @@ window.addEventListener('online', onResume);
         function refreshChart() { document.getElementById('chartImg').src = CHART_URL + "?t=" + Math.floor(Date.now() / 300000); }
         function showPage(pageId) { document.querySelectorAll('.info-page').forEach(p => p.classList.remove('active')); document.getElementById(pageId).classList.add('active'); }
 
+        buildQueueSwitches();
         updateData();
     </script>
 </body>
