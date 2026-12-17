@@ -60,24 +60,14 @@
         .pop-st { display: flex; align-items: center; gap: 8px; margin: 8px 0 6px; font-size: 16px; font-weight: 600; }
         .pop-q { color: var(--quiet); }
 
-        /* Нижня панель: усі розділи з підписами, дістати великим пальцем */
-        .bar { position: absolute; left: 0; right: 0; bottom: 0; height: var(--bar); padding-bottom: var(--safe); z-index: 1001; display: flex; justify-content: center; background: var(--ink); }
-        .ui-btn { flex: 1 1 auto; max-width: 130px; min-width: 0; white-space: nowrap; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0 2px; border: none; background: none; color: #fff; font-size: 13px; line-height: 1.1; cursor: pointer; user-select: none; -webkit-user-select: none; }
-        @media (max-width: 374px) { .ui-btn { font-size: 12px; } .bar-zoom { gap: 4px; padding-right: 6px; } .bz { width: 32px; } }   /* вузькі телефони: «Налаштування» має влізти */
+        .bar { position: absolute; left: 0; right: 0; bottom: 0; height: var(--bar); padding: 0 max(8px, calc(50% - 220px)) var(--safe); z-index: 1001; display: flex; align-items: center; justify-content: space-evenly; background: var(--ink); }
+        /* Нижній рядок: шість однакових кнопок зі значками — Налаштування, Черги, Графік, Довідка, наблизити, віддалити */
+        .ui-btn { flex: none; width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; border: none; border-radius: 10px; background: rgba(255,255,255,0.14); color: #fff; cursor: pointer; user-select: none; -webkit-user-select: none; }
         .ui-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-        .ui-btn:hover, .ui-btn:active { background: rgba(255,255,255,0.12); }
-        .ui-btn:focus-visible { outline-color: var(--lit); outline-offset: -4px; }
-
-        .zoom-ctrl { position: absolute; right: 12px; bottom: calc(var(--bar) + var(--safe) + 30px); z-index: 999; display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 2px 8px rgba(22,50,79,0.28); }
-        .z-btn { width: 44px; height: 44px; padding: 0; border: none; background: none; font-size: 24px; cursor: pointer; user-select: none; -webkit-user-select: none; }
-        .z-btn + .z-btn { border-top: 1px solid var(--line); }
-        /* На телефоні наближають пальцями — кнопки +/− лише на комп'ютері (варіант 1). Варіант 2 (body.zbar) — + і − у нижній панелі */
-        @media (hover: none) and (pointer: coarse) { .zoom-ctrl { display: none; } }
-        .bar-zoom { display: none; flex: none; align-items: center; gap: 6px; padding: 0 8px 0 4px; }
-        body.zbar .bar-zoom { display: flex; }
-        body.zbar .zoom-ctrl { display: none; }
-        .bz { width: 36px; height: 36px; padding: 0; border: none; border-radius: 8px; background: rgba(255,255,255,0.14); color: #fff; font-size: 22px; line-height: 36px; cursor: pointer; }
-        .bz:active { background: rgba(255,255,255,0.28); }
+        .ui-btn:hover { background: rgba(255,255,255,0.22); }
+        .ui-btn:active, .ui-btn.on { background: rgba(255,255,255,0.3); }
+        .ui-btn.on { color: var(--lit); }   /* відкритий розділ «Черги» */
+        .ui-btn:focus-visible { outline-color: var(--lit); outline-offset: 2px; }
 
         .set-body { overflow-y: auto; margin: 0 -10px; padding: 0 10px 2px; }
         .set-h { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
@@ -151,17 +141,14 @@
     <div id="map"></div>
 
     <nav class="bar">
-        <button type="button" class="ui-btn set-btn" onclick="toggleModal('setModal')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Налаштування</button>
-        <button type="button" class="ui-btn side-btn" onclick="toggleMenu()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13zM9 12h6M9 16h6"/></svg>Черги</button>
-        <button type="button" class="ui-btn graph-btn" onclick="toggleModal('graphModal')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4"/></svg>Графік</button>
-        <button type="button" class="ui-btn info-btn" onclick="toggleModal('infoModal')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>Довідка</button>
-        <div class="bar-zoom"><button type="button" class="bz" onclick="map.zoomIn()" aria-label="Наблизити">+</button><button type="button" class="bz" onclick="map.zoomOut()" aria-label="Віддалити">−</button></div>
+        <button type="button" class="ui-btn set-btn" onclick="toggleModal('setModal')" aria-label="Налаштування" title="Налаштування"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+        <button type="button" class="ui-btn side-btn" onclick="toggleMenu()" aria-label="Черги й будинки" title="Черги й будинки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13zM9 12h6M9 16h6"/></svg></button>
+        <button type="button" class="ui-btn graph-btn" onclick="toggleModal('graphModal')" aria-label="Графік" title="Графік"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4"/></svg></button>
+        <button type="button" class="ui-btn info-btn" onclick="toggleModal('infoModal')" aria-label="Довідка" title="Довідка"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg></button>
+        <button type="button" class="ui-btn zin-btn" onclick="map.zoomIn()" aria-label="Наблизити" title="Наблизити"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button type="button" class="ui-btn zout-btn" onclick="map.zoomOut()" aria-label="Віддалити" title="Віддалити"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
     </nav>
 
-    <div class="zoom-ctrl">
-        <button type="button" class="z-btn" onclick="map.zoomIn()" aria-label="Наблизити">+</button>
-        <button type="button" class="z-btn" onclick="map.zoomOut()" aria-label="Віддалити">−</button>
-    </div>
 
     <div class="q-menu" id="qMenu">
         <div class="q-title">Черги й будинки</div>
@@ -307,7 +294,7 @@
         map.on('popupopen', e => openPopups.add(e.popup));
         map.on('popupclose', e => openPopups.delete(e.popup));
         map.on('popupopen popupclose move zoomend resize', () => { if (!overlapQueued) { overlapQueued = true; requestAnimationFrame(() => { overlapQueued = false; alertOverlap(); }); } });
-        map.on('click', () => document.getElementById('qMenu').style.display = 'none');
+        map.on('click', () => showMenu(false));
         
         let layers = {}, markersStore = {};
         let nezlamnistLayer = L.layerGroup().addTo(map);
@@ -545,6 +532,53 @@ function applyChannelLinks(rows) {
     });
 }
 
+// Стан черги в розділі «Черги»: «Світло є до 18:00», «Світла немає до 16:00».
+// Дані — з бота для мешканців (той самий /status.json, що й у застосунку): стан черги за платами й графік на сьогодні/завтра.
+// Беремо лише коли розділ «Черги» відкрито і не частіше ніж раз на хвилину. Не вдалося — під чергою текст із таблиці, як раніше.
+const STATUS_URL = 'https://svitlo-public.desperadoav.workers.dev/status.json';
+const STATUS_MAX_AGE_MS = 15 * 60 * 1000;
+let qStat = null, qStatAt = 0, qStatTry = 0;
+async function loadQueueStatus() {
+    const t = Date.now();
+    if (t - qStatAt < 60 * 1000 || t - qStatTry < 30 * 1000) return;
+    qStatTry = t;
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+    try {
+        const r = await fetch(STATUS_URL, { signal: ctrl.signal });
+        const j = await r.json();
+        if (j && Array.isArray(j.queues)) { qStat = j; qStatAt = Date.now(); }
+    } catch (e) { console.error("Стан черг:", e); }
+    finally { clearTimeout(timer); refreshMenuKeepingState(); }
+}
+function hmMin(t) { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }
+// q — черга з /status.json, S — увесь /status.json, nowMs — зараз. Повертає рядок або '' (тоді — текст із таблиці)
+function queueLine(q, S, nowMs) {
+    const k = new Date(nowMs + (+S.kyiv_offset_min || 0) * 60000), p2 = n => String(n).padStart(2, '0');
+    const today = `${p2(k.getUTCDate())}.${p2(k.getUTCMonth() + 1)}.${k.getUTCFullYear()}`;
+    let d0 = q.today, d1 = q.tomorrow;
+    if (S.today !== today) { if (S.tomorrow === today) { d0 = q.tomorrow; d1 = null; } else return ''; }   // дані ще вчорашні
+    const nowMin = k.getUTCHours() * 60 + k.getUTCMinutes();
+    const iv = [];   // відключення в хвилинах від початку сьогодні (завтрашні — після 1440), суміжні злиті: 22:00–24:00 + 00:00–02:00
+    [[d0, 0], [d1, 1440]].forEach(([d, add]) => (d || []).forEach(([a, b]) => { a = hmMin(a); b = hmMin(b); if (a !== null && b !== null && b > a) iv.push([a + add, b + add]); }));
+    iv.sort((x, y) => x[0] - y[0]);
+    const m = [];
+    iv.forEach(x => { const l = m[m.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else m.push(x.slice()); });
+    const fmt = t => (t > 1440 ? 'завтра ' : '') + `${p2(Math.floor((t > 1440 ? t - 1440 : t) / 60))}:${p2(t % 60)}`;
+    const cur = m.find(x => x[0] <= nowMin && nowMin < x[1]), next = m.find(x => x[0] > nowMin);
+    if (q.state === 'on') return cur || !next ? 'Світло є' : `Світло є до ${fmt(next[0])}`;
+    if (q.state === 'off') return cur ? `Світла немає до ${fmt(cur[1])}` : 'Світла немає (поза графіком)';
+    if (cur) return `За графіком світла немає до ${fmt(cur[1])}`;
+    return next ? `За графіком світло є до ${fmt(next[0])}` : '';
+}
+function queueText(q) {
+    if (qStat && Date.now() - qStatAt < STATUS_MAX_AGE_MS) {
+        const x = qStat.queues.find(z => z.name === q);
+        const line = x ? queueLine(x, qStat, Date.now()) : '';
+        if (line) return line;
+    }
+    return queueStatus[q] || '';
+}
+
 // Дані сторонньої мапи (mediadim). Вмикаються кнопкою «Джерело даних» у боті мапи:
 // бот пише в MapData ключі source, ext_gid, ext_updated і заповнює аркуш «Зовнішні».
 // Якщо дані застаріли або не завантажились, мапа показує дані з таблиць, як і раніше.
@@ -646,6 +680,7 @@ async function updateData() {
     const failed = results.filter(r => r.status === 'rejected');
     failed.forEach(r => console.error("Помилка оновлення:", r.reason));
 
+    if (menuOpen()) loadQueueStatus();
     refreshMenuKeepingState();
     saveRowState();
 
@@ -678,7 +713,7 @@ window.addEventListener('online', onResume);
             for(let q in QUEUE_CONFIG) {
                 const col = QUEUE_CONFIG[q].color;
                 const isVisible = map.hasLayer(layers[q]);
-                const st = queueStatus[q] || '';
+                const st = queueText(q);
                 const addresses = Object.keys(markersStore[q] || {}).sort((a,b) => a.localeCompare(b, 'uk'));
                 html += `<div class="q-header"><button type="button" class="q-info-box" onclick="toggleAccordion('${q}')"><i class="q-color-box" style="background:${col}"></i><span class="q-txt"><span>Черга ${q}</span>${st ? `<span class="q-st">${st}</span>` : ''}</span>${isVisible ? '' : '<span class="q-off">сховано</span>'}<span class="q-chev" aria-hidden="true">›</span></button></div><div class="address-list" id="list-${q}">${addresses.map(a => `<button type="button" class="address-item" onclick="focusAddr('${q}','${jsArg(a)}')">${a}</button>`).join('')}</div>`;
             }
@@ -725,8 +760,8 @@ window.addEventListener('online', onResume);
             el.previousElementSibling.classList.toggle('open', !state);
         }
 
-        function focusAddr(q, a) { const m = markersStore[q][a]; if(m) { map.setView(m.getLatLng(), 18); m.openPopup(); document.getElementById('qMenu').style.display = 'none'; }}
-        function focusNez(lat, lng) { map.setView([lat, lng], 18); document.getElementById('qMenu').style.display = 'none'; }
+        function focusAddr(q, a) { const m = markersStore[q][a]; if(m) { map.setView(m.getLatLng(), 18); m.openPopup(); showMenu(false); }}
+        function focusNez(lat, lng) { map.setView([lat, lng], 18); showMenu(false); }
         // 📢 повідомлення зверху: згорнути / розгорнути (запам'ятовується для цього тексту)
         function alertMinSaved() { try { return localStorage.getItem('svitlo-alert-min'); } catch (e) { return null; } }
         function alertMinShow(min) {
@@ -748,7 +783,13 @@ window.addEventListener('online', onResume);
             openPopups.forEach(p => { const el = p.getElement(); if (!el) return; const q = el.getBoundingClientRect(); if (q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top) hide = true; });
             a.classList.toggle('behind', hide);
         }
-        function toggleMenu() { const m = document.getElementById('qMenu'); m.style.display = (m.style.display === 'flex') ? 'none' : 'flex'; }
+        function menuOpen() { return document.getElementById('qMenu').style.display === 'flex'; }
+        function showMenu(v) {
+            document.getElementById('qMenu').style.display = v ? 'flex' : 'none';
+            document.querySelector('.side-btn').classList.toggle('on', v);
+            if (v) loadQueueStatus();
+        }
+        function toggleMenu() { showMenu(!menuOpen()); }
         function toggleModal(id) { const m = document.getElementById(id); m.style.display = (m.style.display === 'flex') ? 'none' : 'flex'; if(m.style.display === 'flex' && id === 'infoModal') showPage('page-main'); if(m.style.display === 'flex' && id === 'graphModal') refreshChart(); }
         function refreshChart() { document.getElementById('chartImg').src = CHART_URL + "?t=" + Math.floor(Date.now() / 300000); }
         function showPage(pageId) { document.querySelectorAll('.info-page').forEach(p => p.classList.remove('active')); document.getElementById(pageId).classList.add('active'); }

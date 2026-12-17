@@ -10,6 +10,16 @@ let MSG = 'Увага! Сьогодні з 14:00 до 18:00 планові ро�
 const csvq = (rows) => rows.map(r => r.map(x => '"' + String(x).replace(/"/g, '""') + '"').join(',')).join('\n');
 function mainCsv(){ const r = []; for (let i = 0; i < 25; i++) r.push(['', '', '', '']); ['1.1','2.1','3.1','3.2','4.1','6.1'].forEach((q, i) => r[i + 1] = [q, '', 'Світло є', '']); r[9] = ['', '', '', MSG]; return csvq(r); }
 const qCsv = st => csvq([['h'], ['h'], ['', 'вул. Тестова 1', '', '51.5229', '30.7598', st, '', '', '22.11.2026 09:00']]);
+// Київська дата сьогодні/завтра (грудень: UTC+2) — щоб підставні дані бота були «сьогоднішні»
+const kd = add => { const k = new Date(Date.now() + 120 * 60000 + add * 86400000); return [k.getUTCDate(), k.getUTCMonth() + 1].map(n => String(n).padStart(2, '0')).join('.') + '.' + k.getUTCFullYear(); };
+let STATUS_OK = true, stHits = 0;
+const STATUS = { v: 1, now: Date.now(), today: kd(0), tomorrow: kd(1), kyiv_offset_min: 120, queues: [
+  { name: '1.1', state: 'on', today: [], tomorrow: [['06:00', '10:00']] },
+  { name: '2.1', state: 'on', today: [], tomorrow: [] },
+  { name: '3.1', state: 'off', today: [['00:00', '24:00']], tomorrow: [['00:00', '02:00']] },
+  { name: '3.2', state: 'off', today: [], tomorrow: [] },
+  { name: '4.1', state: 'unknown', today: [['00:00', '24:00']], tomorrow: null },
+  { name: '6.1', state: 'on', today: [], tomorrow: null } ] };
 const errs = []; const chk = (n, c, x = '') => { console.log((c ? '✅' : '❌') + ' ' + n + (x !== '' ? ' | ' + String(x).slice(0, 200) : '')); if (!c) errs.push(n); };
 const b = await chromium.launch(); const C = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'uk-UA' });
 await C.route('**/*', r => { const u = r.request().url();
@@ -18,6 +28,7 @@ await C.route('**/*', r => { const u = r.request().url();
   if (u.includes('leaflet.css')) return r.fulfill({ contentType: 'text/css', body: LCSS });
   if (u.includes('docs.google.com')) return r.fulfill({ contentType: 'text/csv; charset=utf-8', body: /gid=1910800617/.test(u) ? mainCsv() : qCsv(/gid=774761347/.test(u) ? 'n' : 'y') });
   if (/\.(png|jpg)|icons8|postimg|tile\.openstreetmap/.test(u)) return r.fulfill({ contentType: 'image/png', body: PNG });
+  if (u.includes('svitlo-public') && u.includes('status.json')) { stHits++; return STATUS_OK ? r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(STATUS) }) : r.abort(); }
   return r.abort(); });
 const pg = await C.newPage(), perr = []; pg.on('pageerror', e => perr.push(String(e)));
 const shot = n => pg.screenshot({ path: OUT + n + '.png' });
@@ -44,6 +55,7 @@ chk('натиснути на згорнуту плашку — розгорта�
 MSG = 'Увага! Сьогодні з 14:00 до 18:00 планові роботи на підстанції.\nЧерги 3.1 і 3.2 — без світла.\nСлідкуйте за новинами в каналах.';
 await pg.evaluate(() => updateData()); await pg.waitForFunction(() => document.getElementById('alert-text').innerText.startsWith('Увага'), null, { timeout: 10000 });
 // меню шарів — над повідомленням
+chk('поки «Черги» не відкривали — до бота мапа не зверталась', stHits === 0, stHits);
 await pg.click('.side-btn'); await pg.waitForTimeout(200);
 const top1 = await pg.evaluate(() => { const a = document.getElementById('top-alert').getBoundingClientRect(), m = document.getElementById('qMenu').getBoundingClientRect(); const x = Math.max(a.left, m.left) + 10, y = Math.max(a.top, m.top) + 10; const e = document.elementFromPoint(x, y); return { menu: !!e.closest('#qMenu'), x, y }; });
 chk('меню черг відкрите — воно над повідомленням', top1.menu, JSON.stringify(top1));
@@ -72,8 +84,8 @@ await pg.evaluate(() => { map.closePopup(); window.__m.remove(); });
 const look = () => pg.evaluate(() => ({ lamps: document.querySelectorAll('.leaflet-marker-icon .lamp').length, pins: [...document.querySelectorAll('img.leaflet-marker-icon')].map(i => (i.src.match(/marker-icon-2x-(\w+)\.png/) || [])[1]).filter(Boolean).sort(), shadows: document.querySelectorAll('img.leaflet-marker-shadow').length, sel: document.querySelector('input[name="look"]:checked')?.value, body: document.body.className, saved: localStorage.getItem('svitlo-map-look') }));
 let L1 = await look();
 chk('типово — лампочки, у Налаштуваннях вибрано «Лампочки»', L1.lamps === 6 && L1.pins.length === 0 && L1.sel === 'lamp' && !L1.body.includes('drops') && L1.saved === null, JSON.stringify(L1));
-const gear = await pg.evaluate(() => { const g = document.querySelector('.set-btn').getBoundingClientRect(), z = document.querySelector('.zoom-ctrl').getBoundingClientRect(), b = document.querySelector('.bar').getBoundingClientRect(); return { g: [g.top, g.bottom].map(Math.round), z: [z.top, z.bottom].map(Math.round), bar: Math.round(b.top) }; });
-chk('кнопка ⚙ над кнопками +/−, нічого не закриває', gear.g[1] < gear.z[0] && gear.z[1] < gear.bar, JSON.stringify(gear));
+const bar6 = await pg.evaluate(() => [...document.querySelectorAll('.bar .ui-btn')].map(b => { const r = b.getBoundingClientRect(); return b.getAttribute('aria-label') + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + (b.innerText.trim() ? ' з текстом' : ''); }));
+chk('унизу 6 однакових кнопок зі значками, без підписів: ⚙, Черги, Графік, Довідка, +, −', bar6.length === 6 && bar6.every(x => / 44x44$/.test(x)) && /^Налаштування/.test(bar6[0]) && /^Черги/.test(bar6[1]) && /^Наблизити/.test(bar6[4]) && /^Віддалити/.test(bar6[5]) , JSON.stringify(bar6));
 await pg.click('.set-btn'); await pg.waitForSelector('#setModal', { state: 'visible' });
 await shot('m6_nalashtuvannia');
 await pg.click('.look-opt:has(input[value="drop"])'); await pg.waitForTimeout(300);
@@ -113,13 +125,44 @@ await shot('m10_nalashtuvannia_cherhy');
 await pg.evaluate(() => toggleModal('setModal'));
 await pg.click('.side-btn'); await pg.waitForTimeout(200);
 const eye = await pg.evaluate(() => ({ btns: [...document.querySelectorAll('#menu-list button')].filter(b => /^(Сховати|Показати)$/.test(b.innerText.trim())).length, txt: document.getElementById('menu-list').innerText }));
-chk('«Будинки»: кнопок «Сховати / Показати» немає, схована черга позначена', eye.btns === 0 && /Черга 3\.1\s*сховано/.test(eye.txt), JSON.stringify(eye));
+chk('«Будинки»: кнопок «Сховати / Показати» немає, схована черга позначена', eye.btns === 0 && /Черга 3\.1[^]*?сховано\s*›?\s*Черга 3\.2/.test(eye.txt), JSON.stringify(eye));
 await shot('m11_budynky');
 await pg.click('.side-btn');
 await pg.click('.set-btn'); await pg.click('.q-sw:has(input[data-q="3.1"])'); await pg.waitForTimeout(200);
 Q1 = await qs();
 chk('увімкнули 3.1 знову — усі 6 будинків на мапі', Q1.sw === '1.1+ 2.1+ 3.1+ 3.2+ 4.1+ 6.1+' && Q1.onMap === 6 && Q1.off.length === 0, JSON.stringify(Q1));
 await pg.evaluate(() => toggleModal('setModal'));
-chk('кнопок унизу — 4', (await pg.$$eval('.bar .ui-btn', e => e.length)) === 4);
+// + і − унизу наближають і віддаляють
+const z0 = await pg.evaluate(() => map.getZoom()); await pg.click('.zin-btn'); await pg.waitForTimeout(400);
+const z1 = await pg.evaluate(() => map.getZoom()); await pg.click('.zout-btn'); await pg.waitForTimeout(400);
+chk('кнопки + і − унизу наближають і віддаляють мапу', z1 === z0 + 1 && (await pg.evaluate(() => map.getZoom())) === z0, z0 + '→' + z1);
+// Розділ «Черги»: під кожною чергою — «Світло є до …» / «Світла немає до …» з даних бота для мешканців
+const lines = () => pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('#menu-list .q-header')].slice(0, 6).map(h => [h.querySelector('.q-txt span').innerText.replace('Черга ', ''), (h.querySelector('.q-st') || {}).innerText || ''])));
+const hits0 = stHits; await pg.evaluate(() => { qStatAt = 0; qStatTry = 0; });
+await pg.click('.side-btn'); await pg.waitForFunction(() => /до/.test((document.querySelector('#menu-list .q-st') || {}).innerText || ''), null, { timeout: 10000 });
+let QL = await lines();
+chk('«Черги»: світло є до початку наступного відключення (завтра)', QL['1.1'] === 'Світло є до завтра 06:00', JSON.stringify(QL));
+chk('…відключень за графіком немає — просто «Світло є»', QL['2.1'] === 'Світло є' && QL['6.1'] === 'Світло є', JSON.stringify(QL));
+chk('…світла немає до кінця відключення (через північ — злито: до завтра 02:00)', QL['3.1'] === 'Світла немає до завтра 02:00', JSON.stringify(QL));
+chk('…світла немає, а за графіком мало бути — «поза графіком»', QL['3.2'] === 'Світла немає (поза графіком)', JSON.stringify(QL));
+chk('…плати мовчать — за графіком', QL['4.1'] === 'За графіком світла немає до 24:00', JSON.stringify(QL));
+chk('…кнопка «Черги» підсвічена, поки розділ відкритий', await pg.$eval('.side-btn', b => b.classList.contains('on')));
+await shot('m12_cherhy_stan');
+await pg.click('.side-btn');
+chk('…закрили — підсвітки немає; за відкриття — одне звернення до бота', !(await pg.$eval('.side-btn', b => b.classList.contains('on'))) && stHits === hits0 + 1, stHits - hits0);
+await pg.click('.side-btn'); await pg.waitForTimeout(300); await pg.click('.side-btn');
+chk('…відкрили знову за хвилину — дані ті самі, бота вдруге не питаємо', stHits === hits0 + 1, stHits - hits0);
+// розрахунок «до …» у різний час (київський), без мережі
+const QT = await pg.evaluate(() => { const S = { today: '17.12.2026', tomorrow: '18.12.2026', kyiv_offset_min: 120 }; const at = hm => Date.UTC(2026, 11, 17, +hm.slice(0, 2) - 2, +hm.slice(3)); const q = (state, today, tomorrow) => ({ state, today, tomorrow });
+  const t = [['08:00', '12:00'], ['18:00', '22:00']];
+  return [queueLine(q('on', t, []), S, at('07:30')), queueLine(q('off', t, []), S, at('09:15')), queueLine(q('on', t, []), S, at('12:00')), queueLine(q('on', t, [['06:00', '08:00']]), S, at('22:30')), queueLine(q('on', t, null), S, at('22:30')), queueLine(q('on', t, []), S, at('10:00')), queueLine(q('on', t, []), S, Date.UTC(2026, 11, 19, 10)), queueLine(q('off', [], [['00:00', '04:00']]), { ...S, today: '16.12.2026', tomorrow: '17.12.2026' }, at('01:00'))]; });
+chk('розрахунок: 07:30 → «Світло є до 08:00»; 09:15 без світла → «до 12:00»; рівно 12:00 → «до 18:00»', QT[0] === 'Світло є до 08:00' && QT[1] === 'Світла немає до 12:00' && QT[2] === 'Світло є до 18:00', JSON.stringify(QT));
+chk('розрахунок: 22:30 → «до завтра 06:00»; графіка на завтра немає → «Світло є»', QT[3] === 'Світло є до завтра 06:00' && QT[4] === 'Світло є', JSON.stringify(QT));
+chk('розрахунок: світло є посеред відключення → без «до»; дані позавчорашні → текст із таблиці; щойно після півночі — завтрашній графік став сьогоднішнім', QT[5] === 'Світло є' && QT[6] === '' && QT[7] === 'Світла немає до 04:00', JSON.stringify(QT));
+// бот не відповів — під чергами текст із таблиці, як раніше
+STATUS_OK = false; await pg.evaluate(() => { qStat = null; qStatAt = 0; qStatTry = 0; }); await pg.click('.side-btn'); await pg.waitForTimeout(800);
+QL = await lines();
+chk('бот для мешканців не відповів — під чергами текст із таблиці', Object.values(QL).every(x => x === 'Світло є'), JSON.stringify(QL));
+await pg.click('.side-btn');
 chk('без помилок на сторінці', perr.length === 0, perr.join(' | '));
 await b.close(); console.log(errs.length ? 'ПОМИЛКИ: ' + errs.length : 'УСЕ ДОБРЕ'); process.exit(errs.length ? 1 : 0);
