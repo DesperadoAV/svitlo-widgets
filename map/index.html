@@ -73,14 +73,21 @@
         .set-h { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
         .set-h + .modal-note { margin-top: -6px; }
         /* Черги на мапі: перемикач на кожну чергу (увімкнено — показано) */
-        .q-sw { display: flex; align-items: center; gap: 12px; min-height: 48px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 600; cursor: pointer; }
-        .q-sw .nm { flex: 1; }
+        .q-sw { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 600; cursor: pointer; }
         .q-sw input { position: absolute; opacity: 0; pointer-events: none; }
         .sw { flex: none; position: relative; width: 44px; height: 26px; border-radius: 13px; background: #b8c2cc; transition: background .15s; }
         .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.3); transition: transform .15s; }
         .q-sw input:checked + .sw { background: var(--link); }
         .q-sw input:checked + .sw::after { transform: translateX(18px); }
         .q-sw input:focus-visible + .sw { outline: 3px solid var(--link); outline-offset: 2px; }
+        /* натиснули на саму чергу — під нею список будинків, у кожного свій перемикач */
+        .set-q { display: flex; border-top: 1px solid var(--line); }
+        .set-q .q-sw { border-top: none; padding-left: 12px; }
+        .set-open { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0; border: none; background: none; text-align: left; font-size: 15px; font-weight: 600; cursor: pointer; }
+        .set-open[aria-expanded="true"] .q-chev { transform: rotate(90deg); }
+        .set-list { padding-left: 28px; }
+        .set-list .q-sw { font-weight: 400; }
+        .set-list .q-sw:has(input:disabled) { opacity: 0.5; cursor: default; }
         .look { display: flex; gap: 10px; }
         .look-opt { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 8px 12px; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; font-size: 15px; font-weight: 600; }
         .look-opt input { position: absolute; opacity: 0; pointer-events: none; }
@@ -162,10 +169,10 @@
                 <span class="modal-title">Як читати мапу</span>
                 <p class="modal-text for-lamp"><svg class="lamp k on" style="--q:#3498db" aria-hidden="true"><use href="#lamp"/></svg><span>Жовта лампочка: світло є</span></p>
                 <p class="modal-text for-lamp"><svg class="lamp k" style="--q:#3498db" aria-hidden="true"><use href="#lamp"/></svg><span>Темна лампочка: світла немає</span></p>
-                <p class="modal-note for-lamp">Колір обідка показує чергу. Натисніть на лампочку, щоб побачити адресу й час оновлення. Окремі черги можна сховати в Налаштуваннях (⚙).</p>
+                <p class="modal-note for-lamp">Колір обідка показує чергу. Натисніть на лампочку, щоб побачити адресу й час оновлення. Окремі черги й будинки можна сховати в Налаштуваннях (⚙).</p>
                 <p class="modal-text for-drop"><i class="pin k" data-pin="blue"></i><span>Кольорова крапля: світло є</span></p>
                 <p class="modal-text for-drop"><i class="pin k" data-pin="grey"></i><span>Сіра крапля: світла немає</span></p>
-                <p class="modal-note for-drop">Колір краплі показує чергу. Натисніть на краплю, щоб побачити адресу й час оновлення. Окремі черги можна сховати в Налаштуваннях (⚙).</p>
+                <p class="modal-note for-drop">Колір краплі показує чергу. Натисніть на краплю, щоб побачити адресу й час оновлення. Окремі черги й будинки можна сховати в Налаштуваннях (⚙).</p>
                 <button type="button" class="nav-btn" onclick="showPage('page-tg')">Канали в Telegram <span class="go">Показати</span></button>
                 <button type="button" class="nav-btn" onclick="showPage('page-vb')">Канали у Viber <span class="go">Показати</span></button>
             </div>
@@ -218,7 +225,7 @@
             </div>
             <p class="modal-note" style="margin: 10px 0 22px;">Вибір запам'ятовується на цьому телефоні чи комп'ютері.</p>
             <div class="set-h">Черги на мапі</div>
-            <p class="modal-note">Вимкніть чергу, щоб сховати її будинки з мапи.</p>
+            <p class="modal-note">Вимкніть чергу, щоб сховати її будинки з мапи. Натисніть на назву черги, щоб вибрати окремі будинки.</p>
             <div id="set-queues"></div>
             </div>
         </div>
@@ -390,6 +397,11 @@ const STATE_KEY = 'svitlo_map_state_v1';
 let isUpdating = false, lastUpdate = 0, nextTimer = null, needRecheck = true, lastMenuHtml = "";
 const queueMarkers = {}, nezMarkers = [], queueStatus = {};
 const rowState = loadRowState();
+
+// Будинки, сховані по одному в ⚙ Налаштуваннях («черга|адреса|координати»). Запам'ятовується в браузері
+const HIDDEN_KEY = 'svitlo-map-hidden';
+let hiddenHouses = new Set();
+try { hiddenHouses = new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]')); } catch (e) {}
 
 // Шари створюються одразу, щоб меню працювало, навіть якщо якусь чергу не вдалось завантажити
 for (let q in QUEUE_CONFIG) layers[q] = L.layerGroup().addTo(map);
@@ -632,7 +644,8 @@ function applyQueue(q, rows, ext) {
             m._isLight = row.isLight;
             m._html = html;
             m.bindPopup(html);
-            m.addTo(layers[q]);
+            m._id = `${q}|${key}`;
+            if (!hiddenHouses.has(m._id)) m.addTo(layers[q]);
             current[key] = m;
         } else {
             if (m._isLight !== row.isLight) {
@@ -644,6 +657,8 @@ function applyQueue(q, rows, ext) {
                 m.setPopupContent(html);
             }
         }
+        m._name = r[1].trim() || 'Без назви';
+        m._desc = (r[2] || '').trim();
         seen[key] = true;
         store[r[1]] = m;
     });
@@ -682,6 +697,7 @@ async function updateData() {
 
     if (menuOpen()) loadQueueStatus();
     refreshMenuKeepingState();
+    renderHouseSwitches();
     saveRowState();
 
     lastUpdate = Date.now();
@@ -715,7 +731,7 @@ window.addEventListener('online', onResume);
                 const isVisible = map.hasLayer(layers[q]);
                 const st = queueText(q);
                 const addresses = Object.keys(markersStore[q] || {}).sort((a,b) => a.localeCompare(b, 'uk'));
-                html += `<div class="q-header"><button type="button" class="q-info-box" onclick="toggleAccordion('${q}')"><i class="q-color-box" style="background:${col}"></i><span class="q-txt"><span>Черга ${q}</span>${st ? `<span class="q-st">${st}</span>` : ''}</span>${isVisible ? '' : '<span class="q-off">сховано</span>'}<span class="q-chev" aria-hidden="true">›</span></button></div><div class="address-list" id="list-${q}">${addresses.map(a => `<button type="button" class="address-item" onclick="focusAddr('${q}','${jsArg(a)}')">${a}</button>`).join('')}</div>`;
+                html += `<div class="q-header"><button type="button" class="q-info-box" onclick="toggleAccordion('${q}')"><i class="q-color-box" style="background:${col}"></i><span class="q-txt"><span>Черга ${q}</span>${st ? `<span class="q-st">${st}</span>` : ''}</span>${isVisible ? '' : '<span class="q-off">сховано</span>'}<span class="q-chev" aria-hidden="true">›</span></button></div><div class="address-list" id="list-${q}">${addresses.map(a => `<button type="button" class="address-item" onclick="focusAddr('${q}','${jsArg(a)}')">${a}${hiddenHouses.has(markersStore[q][a]._id) ? ' <span class="q-off">сховано</span>' : ''}</button>`).join('')}</div>`;
             }
             html += `<div class="q-header"><button type="button" class="q-info-box" onclick="toggleAccordion('nez')"><i class="q-color-box" style="background:var(--ink)"></i><span class="q-txt"><span>Пункти Незламності</span></span><span class="q-chev" aria-hidden="true">›</span></button></div><div class="address-list" id="list-nez">${PUNKT_NEZLAMNOSTI.map(p => `<button type="button" class="address-item" onclick="focusNez(${p.lat},${p.lng})">${p.name}</button>`).join('')}</div>`;
             return html;
@@ -743,12 +759,40 @@ window.addEventListener('online', onResume);
         // ⚙ Налаштування → «Черги на мапі»: показати або сховати будинки черги
         function buildQueueSwitches() {
             document.getElementById('set-queues').innerHTML = Object.keys(QUEUE_CONFIG).map(q =>
-                `<label class="q-sw"><i class="q-color-box" style="background:${QUEUE_CONFIG[q].color}"></i><span class="nm">Черга ${q}</span><input type="checkbox" data-q="${q}" onchange="setLayer('${q}', this.checked)"${map.hasLayer(layers[q]) ? ' checked' : ''}><span class="sw" aria-hidden="true"></span></label>`).join('');
+                `<div class="set-q"><button type="button" class="set-open" aria-expanded="false" aria-controls="set-list-${q}" onclick="toggleHouses('${q}')"><i class="q-color-box" style="background:${QUEUE_CONFIG[q].color}"></i>Черга ${q}<span class="q-chev" aria-hidden="true">›</span></button><label class="q-sw"><input type="checkbox" data-q="${q}" aria-label="Черга ${q}" onchange="setLayer('${q}', this.checked)"${map.hasLayer(layers[q]) ? ' checked' : ''}><span class="sw" aria-hidden="true"></span></label></div><div class="set-list" id="set-list-${q}"></div>`).join('');
         }
         function setLayer(q, show) {
             if (show) map.addLayer(layers[q]); else map.removeLayer(layers[q]);
             const i = document.querySelector(`#set-queues input[data-q="${q}"]`);
             if (i) i.checked = map.hasLayer(layers[q]);
+            renderHouseSwitches();
+            refreshMenuKeepingState();
+        }
+
+        // Список будинків під чергою: відкритий лише один. Поки черга вимкнена, перемикачі будинків неактивні
+        let openHouses = null;
+        function toggleHouses(q) {
+            openHouses = (openHouses === q) ? null : q;
+            renderHouseSwitches();
+        }
+        function escHtml(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+        function renderHouseSwitches() {
+            for (let q in QUEUE_CONFIG) {
+                const box = document.getElementById(`set-list-${q}`), open = (q === openHouses);
+                box.previousElementSibling.querySelector('.set-open').setAttribute('aria-expanded', open);
+                const houses = open ? Object.values(queueMarkers[q] || {}).sort((a, b) => `${a._name} ${a._desc}`.localeCompare(`${b._name} ${b._desc}`, 'uk', { numeric: true })) : [];
+                const html = houses.map(m => `<label class="q-sw"><span class="q-txt"><span>${escHtml(m._name)}</span>${m._desc ? `<span class="q-st">${escHtml(m._desc)}</span>` : ''}</span><input type="checkbox" value="${escHtml(m._id)}" onchange="setHouse('${q}', this.value, this.checked)"><span class="sw" aria-hidden="true"></span></label>`).join('')
+                    || (open ? '<p class="modal-note">Будинки ще завантажуються…</p>' : '');
+                if ((box._html || '') !== html) box.innerHTML = box._html = html;   // без змін — не чіпаємо, щоб не збивати прокрутку й фокус
+                box.querySelectorAll('input').forEach(i => { i.checked = !hiddenHouses.has(i.value); i.disabled = !map.hasLayer(layers[q]); });
+            }
+        }
+        function setHouse(q, id, show) {
+            if (show) hiddenHouses.delete(id); else hiddenHouses.add(id);
+            try { localStorage.setItem(HIDDEN_KEY, JSON.stringify([...hiddenHouses])); } catch (e) {}
+            const m = Object.values(queueMarkers[q]).find(x => x._id === id);
+            if (m && show) { m.setIcon(getQIcon(q, m._isLight, map.getZoom())); layers[q].addLayer(m); }   // поки був схований, міг змінитись масштаб або вигляд
+            else if (m) layers[q].removeLayer(m);
             refreshMenuKeepingState();
         }
 

@@ -12,7 +12,7 @@ function mainCsv(){ const r = []; for (let i = 0; i < 25; i++) r.push(['', '', '
 const qCsv = st => csvq([['h'], ['h'], ['', 'вул. Тестова 1', '', '51.5229', '30.7598', st, '', '', '22.11.2026 09:00']]);
 // Київська дата сьогодні/завтра (грудень: UTC+2) — щоб підставні дані бота були «сьогоднішні»
 const kd = add => { const k = new Date(Date.now() + 120 * 60000 + add * 86400000); return [k.getUTCDate(), k.getUTCMonth() + 1].map(n => String(n).padStart(2, '0')).join('.') + '.' + k.getUTCFullYear(); };
-let STATUS_OK = true, stHits = 0;
+let HOUSES = null, STATUS_OK = true, stHits = 0;
 const STATUS = { v: 1, now: Date.now(), today: kd(0), tomorrow: kd(1), kyiv_offset_min: 120, queues: [
   { name: '1.1', state: 'on', today: [], tomorrow: [['06:00', '10:00']] },
   { name: '2.1', state: 'on', today: [], tomorrow: [] },
@@ -26,7 +26,7 @@ await C.route('**/*', r => { const u = r.request().url();
   if (u.startsWith('https://map.test/')) return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML });
   if (u.includes('leaflet.js')) return r.fulfill({ contentType: 'application/javascript', body: LJS });
   if (u.includes('leaflet.css')) return r.fulfill({ contentType: 'text/css', body: LCSS });
-  if (u.includes('docs.google.com')) return r.fulfill({ contentType: 'text/csv; charset=utf-8', body: /gid=1910800617/.test(u) ? mainCsv() : qCsv(/gid=774761347/.test(u) ? 'n' : 'y') });
+  if (u.includes('docs.google.com')) return r.fulfill({ contentType: 'text/csv; charset=utf-8', body: /gid=1910800617/.test(u) ? mainCsv() : HOUSES && /gid=0&/.test(u) ? HOUSES : qCsv(/gid=774761347/.test(u) ? 'n' : 'y') });
   if (/\.(png|jpg)|icons8|postimg|tile\.openstreetmap/.test(u)) return r.fulfill({ contentType: 'image/png', body: PNG });
   if (u.includes('svitlo-public') && u.includes('status.json')) { stHits++; return STATUS_OK ? r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(STATUS) }) : r.abort(); }
   return r.abort(); });
@@ -132,6 +132,34 @@ await pg.click('.set-btn'); await pg.click('.q-sw:has(input[data-q="3.1"])'); aw
 Q1 = await qs();
 chk('увімкнули 3.1 знову — усі 6 будинків на мапі', Q1.sw === '1.1+ 2.1+ 3.1+ 3.2+ 4.1+ 6.1+' && Q1.onMap === 6 && Q1.off.length === 0, JSON.stringify(Q1));
 await pg.evaluate(() => toggleModal('setModal'));
+// ⚙ Налаштування → натиснути на саму чергу: список її будинків і об'єктів, у кожного свій перемикач
+HOUSES = csvq([['h'], ['h'], ['', 'Тестова 10', '', '51.5229', '30.7598', 'y'], ['', 'Тестова 2', "під'їзд 1", '51.5235', '30.7570', 'y'], ['', 'Тестова 2', "під'їзд 3", '51.5215', '30.7575', 'n'], ['', 'Басейн "Дельфін"', '', '51.5198', '30.7600', 'y']]);
+await pg.evaluate(() => updateData()); await pg.waitForFunction(() => Object.keys(queueMarkers['1.1']).length === 4 && !isUpdating, null, { timeout: 10000 });
+const hs = () => pg.evaluate(() => ({ rows: [...document.querySelectorAll('.set-list .q-sw')].map(l => l.innerText.replace(/\s+/g, ' ').trim() + (l.querySelector('input').checked ? '+' : '-') + (l.querySelector('input').disabled ? '!' : '')).join('; '), onMap: document.querySelectorAll('.leaflet-marker-icon .lamp').length }));
+const house = t => pg.locator('.set-list .q-sw', { hasText: t });
+await pg.click('.set-btn'); await pg.click('.set-open[aria-controls="set-list-1.1"]');
+let H = await hs();
+chk('натиснули на чергу 1.1 — список будинків і об\'єктів (під\'їзди окремо, 2 перед 10), усі ввімкнені', H.rows === 'Басейн "Дельфін"+; Тестова 2 під\'їзд 1+; Тестова 2 під\'їзд 3+; Тестова 10+' && H.onMap === 9, JSON.stringify(H));
+await house('Дельфін').click(); await house("під'їзд 3").click(); H = await hs();
+chk('вимкнули об\'єкт і один під\'їзд — з мапи зникли лише вони', H.rows === 'Басейн "Дельфін"-; Тестова 2 під\'їзд 1+; Тестова 2 під\'їзд 3-; Тестова 10+' && H.onMap === 7, JSON.stringify(H));
+await shot('m10b_budynky_cherhy');
+await pg.click('.q-sw:has(input[data-q="1.1"])'); H = await hs();
+chk('вимкнули всю чергу — її будинків немає, їхні перемикачі неактивні, вибір не загубився', H.rows === 'Басейн "Дельфін"-!; Тестова 2 під\'їзд 1+!; Тестова 2 під\'їзд 3-!; Тестова 10+!' && H.onMap === 5, JSON.stringify(H));
+await pg.click('.q-sw:has(input[data-q="1.1"])'); H = await hs();
+chk('увімкнули чергу — повернулись лише вибрані будинки', H.onMap === 7 && !H.rows.includes('!'), JSON.stringify(H));
+await pg.evaluate(() => updateData()); await pg.waitForFunction(() => !isUpdating); H = await hs();
+chk('дані оновились — сховані лишились схованими, список відкритий', H.onMap === 7 && H.rows.includes('Дельфін"-'), JSON.stringify(H));
+await pg.reload(); await pg.waitForFunction(() => Object.keys(queueMarkers).length === 6 && !isUpdating, null, { timeout: 10000 }); H = await hs();
+chk('після перезавантаження — вибір будинків запам\'ятався', H.onMap === 7, JSON.stringify(H));
+chk('у розділі «Черги» схований об\'єкт має позначку «сховано»', await pg.evaluate(() => [...document.querySelectorAll('#menu-list .address-item')].some(b => /Дельфін"\s+сховано/.test(b.textContent))));
+await pg.evaluate(() => map.setZoom(16, { animate: false }));
+await pg.click('.set-btn'); await pg.click('.set-open[aria-controls="set-list-1.1"]'); await house('Дельфін').click(); await house("під'їзд 3").click(); H = await hs();
+const sizes = await pg.evaluate(() => Object.values(queueMarkers['1.1']).map(m => m.getElement().offsetWidth));
+chk('увімкнули назад після зміни масштабу — усі на мапі, однакового розміру', H.onMap === 9 && sizes.every(x => x === sizes[0]), JSON.stringify(H) + sizes);
+await pg.click('.set-open[aria-controls="set-list-1.1"]'); H = await hs();
+chk('натиснули на чергу ще раз — список закрився', H.rows === '', JSON.stringify(H));
+await pg.evaluate(() => { toggleModal('setModal'); map.setZoom(15, { animate: false }); });
+HOUSES = null; await pg.evaluate(() => updateData()); await pg.waitForFunction(() => Object.keys(queueMarkers['1.1']).length === 1 && !isUpdating, null, { timeout: 10000 });
 // + і − унизу наближають і віддаляють
 const z0 = await pg.evaluate(() => map.getZoom()); await pg.click('.zin-btn'); await pg.waitForTimeout(400);
 const z1 = await pg.evaluate(() => map.getZoom()); await pg.click('.zout-btn'); await pg.waitForTimeout(400);
