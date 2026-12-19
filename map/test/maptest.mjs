@@ -8,8 +8,12 @@ const OUT = process.env.SHOTS || new URL('./out/', import.meta.url).pathname; fs
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 let MSG = 'Увага! Сьогодні з 14:00 до 18:00 планові роботи на підстанції.\nЧерги 3.1 і 3.2 — без світла.\nСлідкуйте за новинами в каналах.';
 const csvq = (rows) => rows.map(r => r.map(x => '"' + String(x).replace(/"/g, '""') + '"').join(',')).join('\n');
-function mainCsv(){ const r = []; for (let i = 0; i < 25; i++) r.push(['', '', '', '']); ['1.1','2.1','3.1','3.2','4.1','6.1'].forEach((q, i) => r[i + 1] = [q, '', 'Світло є', '']); r[9] = ['', '', '', MSG]; return csvq(r); }
-const qCsv = st => csvq([['h'], ['h'], ['', 'вул. Тестова 1', '', '51.5229', '30.7598', st, '', '', '22.11.2026 09:00']]);
+function mainCsv(){ const r = []; for (let i = 0; i < 25; i++) r.push(['', '', '', '']); ['1.1','2.1','3.1','3.2','4.1','6.1'].forEach((q, i) => r[i + 1] = [q, '', 'Світло є', '']); r[9] = ['', '', '', MSG]; if (EXT) r.push(['source', 'mediadim'], ['ext_gid', '1689382151'], ['ext_updated', new Date(EXT.at).toISOString()]); return csvq(r); }
+const qCsv = (st, at = '22.11.2026 09:00') => csvq([['h'], ['h'], ['', 'вул. Тестова 1', '', '51.5229', '30.7598', st, '', '', at]]);
+// Дані чужої мапи mediadim: at — остання синхронізація, st — що вона каже про всі будинки, q — [стан, коли змінився] у таблицях черг
+let EXT = null;
+const kt = ms => new Date(ms).toLocaleString('uk-UA', { timeZone: 'Europe/Kyiv' }).replace(',', '');
+const extCsv = () => csvq([['Черга', 'Адреса', 'Світло', 'Оновлено'], ...['1.1', '2.1', '3.1', '3.2', '4.1', '6.1'].map(q => [q, 'вул. Тестова 1', EXT.st, '19.12.2026 08:00:00'])]);
 // Київська дата сьогодні/завтра (грудень: UTC+2) — щоб підставні дані бота були «сьогоднішні»
 const kd = add => { const k = new Date(Date.now() + 120 * 60000 + add * 86400000); return [k.getUTCDate(), k.getUTCMonth() + 1].map(n => String(n).padStart(2, '0')).join('.') + '.' + k.getUTCFullYear(); };
 let HOUSES = null, STATUS_OK = true, stHits = 0;
@@ -26,7 +30,7 @@ await C.route('**/*', r => { const u = r.request().url();
   if (u.startsWith('https://map.test/')) return r.fulfill({ contentType: 'text/html; charset=utf-8', body: HTML });
   if (u.includes('leaflet.js')) return r.fulfill({ contentType: 'application/javascript', body: LJS });
   if (u.includes('leaflet.css')) return r.fulfill({ contentType: 'text/css', body: LCSS });
-  if (u.includes('docs.google.com')) return r.fulfill({ contentType: 'text/csv; charset=utf-8', body: /gid=1910800617/.test(u) ? mainCsv() : HOUSES && /gid=0&/.test(u) ? HOUSES : qCsv(/gid=774761347/.test(u) ? 'n' : 'y') });
+  if (u.includes('docs.google.com')) return r.fulfill({ contentType: 'text/csv; charset=utf-8', body: /gid=1910800617/.test(u) ? mainCsv() : EXT ? (/gid=1689382151/.test(u) ? extCsv() : qCsv(EXT.q[0], kt(EXT.q[1]))) : HOUSES && /gid=0&/.test(u) ? HOUSES : qCsv(/gid=774761347/.test(u) ? 'n' : 'y') });
   if (/\.(png|jpg)|icons8|postimg|tile\.openstreetmap/.test(u)) return r.fulfill({ contentType: 'image/png', body: PNG });
   if (u.includes('svitlo-public') && u.includes('status.json')) { stHits++; return STATUS_OK ? r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(STATUS) }) : r.abort(); }
   return r.abort(); });
@@ -199,5 +203,17 @@ STATUS_OK = false; await pg.evaluate(() => { qStat = null; qStatAt = 0; qStatTry
 QL = await lines();
 chk('бот для мешканців не відповів — під чергами текст із таблиці', Object.values(QL).every(x => x === 'Світло є'), JSON.stringify(QL));
 await pg.click('.side-btn');
+// mediadim: поки працює — показуємо її; замовкла, а черга змінила стан — одразу таблиця черги (19.12.2026: чекали 15 хв)
+const MIN = 60000, ext = async e => { EXT = e; await pg.evaluate(() => updateData()); await pg.waitForFunction(() => !isUpdating); return pg.evaluate(() => document.querySelectorAll('.leaflet-marker-icon .lamp.on').length); };
+let lit = await ext({ at: Date.now() - MIN, st: 'y', q: ['n', Date.now() - 60 * MIN] });
+chk('mediadim працює, черга змінилась давно — показуємо mediadim (як раніше)', lit === 6, lit);
+const off = Date.now() - 4 * MIN;
+lit = await ext({ at: off + 26000, st: 'y', q: ['n', off] });
+chk('світло зникло, mediadim замовкла через 26 с з «світло є» — усі будинки одразу темні', lit === 0, lit);
+lit = await ext({ at: Date.now(), st: 'y', q: ['n', off] });
+chk('mediadim знову надсилає дані — знову показуємо її', lit === 6, lit);
+lit = await ext({ at: off + 26000, st: 'n', q: ['y', off] });
+chk('світло з\'явилось, а mediadim замовкла з «немає» — усі будинки одразу світяться', lit === 6, lit);
+EXT = null;
 chk('без помилок на сторінці', perr.length === 0, perr.join(' | '));
 await b.close(); console.log(errs.length ? 'ПОМИЛКИ: ' + errs.length : 'УСЕ ДОБРЕ'); process.exit(errs.length ? 1 : 0);
