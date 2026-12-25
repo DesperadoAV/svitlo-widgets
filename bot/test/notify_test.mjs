@@ -152,6 +152,14 @@ Q("6.1").tomorrow=[["10:00","11:00"]]; T=await run(1); Q("6.1").tomorrow=[]; T=a
 chk("змінили й одразу повернули як було — без сповіщень", !T.tg.some(x=>/графік/.test(x.b.text)) && !T.fcm.length, T.tg.map(x=>x.b.text).join(" / "));
 Q("3.2").today=[["20:30","21:00"]]; T=await run(3);
 chk("з'явився графік на сьогодні — теж повідомляє", to(2001).length===1 && to(2001)[0].b.text.startsWith("📅 <b>З'явився графік на сьогодні</b> · 18.11, середа") && to(2001)[0].b.text.includes("20:30 – 21:00"), to(2001).map(x=>x.b.text).join(" / ").replace(/\n/g," | "));
+// 25.12: «відключень немає» вночі — показуємо, але не будимо; години — повідомляємо й уночі; удень — як завжди
+FAKE.today="19.11.2026"; FAKE.tomorrow="20.11.2026"; for (const q of FAKE.queues) { q.today=q.tomorrow; q.tomorrow=null; }
+NOW=Date.parse("2026-11-19T23:05:00+02:00"); await run(3); Q("3.2").tomorrow=[]; T=await run(4);
+chk("ніч: «відключень немає» — без сповіщень, але збережено", !T.tg.some(x=>/графік/.test(x.b.text)) && !T.fcm.length && JSON.parse(sqlite.prepare("SELECT v FROM kv WHERE k='pub:sched'").get().v).sent["20.11.2026"]["3.2"]==="", T.tg.map(x=>x.b.text).join(" / "));
+NOW=Date.parse("2026-11-20T00:10:00+02:00"); FAKE.today="20.11.2026"; FAKE.tomorrow="21.11.2026"; for (const q of FAKE.queues) { q.today=q.tomorrow; q.tomorrow=null; } Q("6.1").today=[]; T=await run(4);
+chk("00:10: «відключень немає» на сьогодні — теж тихо", !T.tg.some(x=>/графік/.test(x.b.text)) && !T.fcm.length, T.tg.map(x=>x.b.text).join(" / "));
+NOW=Date.parse("2026-11-20T07:30:00+02:00"); T=await run(3); chk("уранці не наздоганяє", !T.tg.some(x=>/графік/.test(x.b.text)));
+Q("3.2").today=[["15:00","16:00"]]; T=await run(4); chk("а справжні години потім — повідомляє", T.tg.some(x=>/графік/.test(x.b.text)) && T.fcm.length>0);
 chk("усе розіслано", sqlite.prepare("SELECT COUNT(*) n FROM outbox").get().n===0);
 // Telegram «завис» на одному повідомленні: воно могло дійти — не дублюємо; решта йде наступним запуском
 sqlite.exec("DELETE FROM outbox"); const put=sqlite.prepare("INSERT INTO outbox(chat_id,text,at) VALUES(?,?,?)"); for(const c of [9001,9002]) put.run(c,"тест-межа",NOW);

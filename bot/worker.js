@@ -612,6 +612,9 @@ async function schedEvents(env, S) {
       if (!w || w[0] !== c) { pend[d][n] = [c, now]; continue; }   // щойно змінився — чекаємо, чи не зміниться ще
       if (now - w[1] < 90000) { pend[d][n] = w; continue; }
       sent[d][n] = c;
+      // «відключень немає» вночі (23:00–07:00; о 00:10 основний бот публікує його тихо, коли графіка не було) — показуємо, але не будимо
+      const h = Math.floor(((now / 60000 + S.off) % 1440) / 60);
+      if (c === "" && p == null && (h >= 23 || h < 7)) continue;
       if (c !== null) evs.push({ q, day: d === S.d1 ? 1 : 0, was: p === undefined ? null : p });   // графік прибрали — мовчимо
     }
   }
