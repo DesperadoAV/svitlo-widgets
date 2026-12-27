@@ -109,7 +109,8 @@ public class CardsWidget extends AppWidgetProvider {
      * Висоти — приблизні, із запасом на великий шрифт.
      */
     static final class Plan { final List<Data.Q> rows = new ArrayList<>(); final List<String> open = new ArrayList<>(); final List<String> open2 = new ArrayList<>(); int hidden;
-        final List<String> op0 = new ArrayList<>(), op1 = new ArrayList<>();     // …роботи поза графіком сьогодні / завтра (+ червоний рядок «🔴 04:20–06:20 …»)
+        final List<String> op0 = new ArrayList<>(), op1 = new ArrayList<>();     // …роботи поза графіком сьогодні / завтра
+        final List<String> ol0 = new ArrayList<>(), ol1 = new ArrayList<>();     // …з них — окремим червоним рядком «🔴 04:20–06:20 оперативні перемикання»; не влазить — самі години поруч зі «Сьогодні: …»
         final List<String> ch0 = new ArrayList<>(), ch1 = new ArrayList<>(); }    // у яких черг графік на сьогодні / завтра змінили (+ рядок «✏️ змінено…»)
     static void markChg(Plan p, Data d, List<Data.Q> all) {
         long now = System.currentTimeMillis();
@@ -135,6 +136,7 @@ public class CardsWidget extends AppWidgetProvider {
             if (cost(p, all.size(), fs) > avail) { p.open.remove(q); p.rows.clear(); p.rows.addAll(before); break; }   // не влазить навіть так — лишаємо як було
         }
         while (cost(p, all.size(), fs) > avail && p.rows.size() > 1 && hideOne(p, false)) { }
+        for (String q : p.open) if (p.op0.contains(q)) { p.ol0.add(q); if (cost(p, all.size(), fs) > avail) p.ol0.remove(q); }   // заради цього рядка черги не ховаємо
         int sh = d.dayShift(System.currentTimeMillis());
         for (String q : new ArrayList<>(p.open)) {
             Data.Q x = null; for (Data.Q y : all) if (y.name.equals(q)) x = y;
@@ -142,12 +144,13 @@ public class CardsWidget extends AppWidgetProvider {
             p.open2.add(q);
             if (cost(p, all.size(), fs) > avail) p.open2.remove(q);
         }
+        for (String q : p.open2) if (p.op1.contains(q)) { p.ol1.add(q); if (cost(p, all.size(), fs) > avail) p.ol1.remove(q); }
         p.hidden = all.size() - p.rows.size();
         return p;
     }
     static float cost(Plan p, int total, float fs) {
         // картка: відступи 11 + рядок ~22·шрифт; день графіка: відступи 4 + рядок ~19·шрифт + смужка з годинами 18; «ще N»: 2 + ~16·шрифт
-        int ch = 0; for (String q : p.open) { if (p.ch0.contains(q)) ch++; if (p.op0.contains(q)) ch++; } for (String q : p.open2) { if (p.ch1.contains(q)) ch++; if (p.op1.contains(q)) ch++; }
+        int ch = p.ol0.size() + p.ol1.size(); for (String q : p.open) if (p.ch0.contains(q)) ch++; for (String q : p.open2) if (p.ch1.contains(q)) ch++;
         return p.rows.size() * (11 + 22 * fs) + (p.open.size() + p.open2.size()) * (4 + Bars.H_DP + 19 * fs) + ch * (1 + 15 * fs) + (p.rows.size() < total ? 2 + 16 * fs : 0);
     }
     /** Сховати нижню картку (спершу — нерозкриту). false — ховати нічого. */
@@ -459,7 +462,7 @@ public class CardsWidget extends AppWidgetProvider {
             RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(1);
             for (int i = 0; i < p.rows.size(); i++) {
                 Data.Q q = p.rows.get(i);
-                b.addItem(q.name.hashCode(), card(c, d, id, i, q, p.open.contains(q.name), p.open2.contains(q.name), now, barW, dens, true));
+                b.addItem(q.name.hashCode(), card(c, d, id, i, q, p.open.contains(q.name), p.open2.contains(q.name), true, true, now, barW, dens, true));
             }
             rv.setRemoteAdapter(R.id.list, b.build());
             Intent t = new Intent(c, CardsWidget.class).setAction(A_TOGGLE).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).setData(Uri.parse("svitlo://list/" + id));
@@ -478,14 +481,21 @@ public class CardsWidget extends AppWidgetProvider {
         header(c, rv, id, loading, d, p.rows.isEmpty());
         long now = System.currentTimeMillis();
         float barW = barWidth(c, wDp), dens = c.getResources().getDisplayMetrics().density;
-        for (int i = 0; i < p.rows.size(); i++) rv.addView(R.id.cards, card(c, d, id, i, p.rows.get(i), p.open.contains(p.rows.get(i).name), p.open2.contains(p.rows.get(i).name), now, barW, dens, false));
+        for (int i = 0; i < p.rows.size(); i++) rv.addView(R.id.cards, card(c, d, id, i, p.rows.get(i), p.open.contains(p.rows.get(i).name), p.open2.contains(p.rows.get(i).name), p.ol0.contains(p.rows.get(i).name), p.ol1.contains(p.rows.get(i).name), now, barW, dens, false));
         rv.setViewVisibility(R.id.overflow, p.hidden > 0 ? View.VISIBLE : View.GONE);
         rv.setTextViewText(R.id.overflow, "ще " + p.hidden + " " + (p.hidden == 1 ? "черга" : p.hidden < 5 ? "черги" : "черг") + " — збільште віджет або виберіть менше (⚙)");
         return rv;
     }
 
-    /** inList — картка в списку (Android 12+): натискання — через спільний шаблон списку. */
-    static RemoteViews card(Context c, Data d, int id, int pos, Data.Q q, boolean ex, boolean ex2, long now, float barW, float dens, boolean inList) {
+    /** Рядок дня; o — роботи, яким не вистачило окремого рядка: їхні години стоять поруч. Багато годин — дрібніше й без «Сьогодні: », щоб години не обрізались. */
+    static void dayLine(RemoteViews v, int id, String day, int[][] a, Data.Op[] o) {
+        if (o == null || o.length == 0) { v.setTextViewText(id, day + Data.list(a)); return; }
+        boolean many = (a == null ? 0 : a.length) + o.length > 2;
+        if (many) v.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_SP, 11);
+        v.setTextViewText(id, Data.withOps((many && id == R.id.t1 ? "" : day) + Data.list(a), o));
+    }
+    /** inList — картка в списку (Android 12+): натискання — через спільний шаблон списку; ol0/ol1 — роботи сьогодні/завтра окремим рядком (інакше — години поруч). */
+    static RemoteViews card(Context c, Data d, int id, int pos, Data.Q q, boolean ex, boolean ex2, boolean ol0, boolean ol1, long now, float barW, float dens, boolean inList) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.item);
         v.setTextViewText(R.id.name, "Черга " + q.name);
         v.setTextViewText(R.id.status, q.state > 0 ? "Світло є" : q.state == 0 ? "Світла немає" : "Немає даних");
@@ -500,16 +510,16 @@ public class CardsWidget extends AppWidgetProvider {
             int[][] a = sh <= 0 ? q.today : sh == 1 ? q.tomorrow : null, b = sh <= 0 ? q.tomorrow : null;
             Data.Chg[] cc = chgs(d, q, now);
             Data.Op[][] oo = ops(d, q, now);
-            v.setTextViewText(R.id.t1, "Сьогодні: " + Data.list(a));
+            dayLine(v, R.id.t1, "Сьогодні: ", a, ol0 ? null : oo[0]);
             v.setViewVisibility(R.id.b1, a == null ? View.GONE : View.VISIBLE);
             if (a != null) v.setImageViewBitmap(R.id.b1, Bars.draw(c, a, d.kyivMin(now), barW, dens, cc[0], oo[0]));
-            opsLine(v, R.id.o1, oo[0]);
+            opsLine(v, R.id.o1, ol0 ? oo[0] : null);
             chgLine(v, R.id.c1, d, a == null ? null : cc[0], now);
             boolean hasB = ex2 && b != null;
             v.setViewVisibility(R.id.t2, hasB ? View.VISIBLE : View.GONE);
             v.setViewVisibility(R.id.b2, hasB ? View.VISIBLE : View.GONE);
-            if (hasB) { v.setTextViewText(R.id.t2, "Завтра: " + Data.list(b)); v.setImageViewBitmap(R.id.b2, Bars.draw(c, b, -1, barW, dens, cc[1], oo[1])); }
-            opsLine(v, R.id.o2, hasB ? oo[1] : null);
+            if (hasB) { dayLine(v, R.id.t2, "Завтра: ", b, ol1 ? null : oo[1]); v.setImageViewBitmap(R.id.b2, Bars.draw(c, b, -1, barW, dens, cc[1], oo[1])); }
+            opsLine(v, R.id.o2, hasB && ol1 ? oo[1] : null);
             chgLine(v, R.id.c2, d, hasB ? cc[1] : null, now);
         }
         if (inList) { v.setOnClickFillInIntent(R.id.card, new Intent().putExtra(EXTRA_Q, q.name)); return v; }
