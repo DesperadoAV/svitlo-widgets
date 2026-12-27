@@ -41,6 +41,7 @@ shot 01c_nova_versiia
 check "нова версія: на головному екрані «📲 Доступна нова версія 1.1.9999»" "A logcat -d -s SvitloUpdate:I | grep -q 'update available 1.1.9999 (9999)'"
 A shell am start -W -n $PKG/.MainActivity --ez test_update true >/dev/null 2>&1
 waitfor "A logcat -d -s SvitloUpdate:I | grep -q 'install '" || true
+waitfor "A shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -qi 'packageinstaller'" || true   # вікно встановлення: на повільному емуляторі з'являється не одразу
 sleep 3; shot 01d_vstanovlennia
 check "«Оновити»: APK завантажився системним завантажувачем ($(A logcat -d -s SvitloUpdate:I | grep -o 'downloaded .*' | tail -1))" "A logcat -d -s SvitloUpdate:I | grep -q 'downloaded [0-9]* ok'"
 check "…і відкрилось встановлення ($(A shell dumpsys activity activities | grep -m1 -E 'mResumedActivity|topResumedActivity' | grep -o '[a-z.]*/[A-Za-z.]*' | head -1))" "A logcat -d -s SvitloUpdate:I | grep -q 'install content://' && A shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -qi 'packageinstaller'"
@@ -55,6 +56,7 @@ check "📢 оголошення — показано всім (без черг�
 A shell input keyevent 4; sleep 1
 # ↻ на головному екрані: поки оновлюється — крутиться, потім ✓
 A shell am start -S -W -n $PKG/.MainActivity --es data_url $T/status.json --es site_url $T/site --ez test_refresh true >/dev/null 2>&1; sleep 8
+waitfor "A logcat -d -s SvitloMain:I | grep -q 'refresh widget ok'" || true   # повільний емулятор: чекаємо відповідь, а не рівно 8 с
 check "↻ (на сайті) — застосунок заодно оновлює дані віджета ($(A logcat -d -s SvitloMain:I | grep -o 'refresh widget.*' | tr '\n' ' '))" "A logcat -d -s SvitloMain:I | grep -q 'refresh widget ok'"
 A shell am start -S -W -n $PKG/.PreviewActivity >/dev/null 2>&1; sleep 4
 shot 02_vidzhet
