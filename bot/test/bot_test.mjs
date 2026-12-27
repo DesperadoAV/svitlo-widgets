@@ -188,5 +188,18 @@ if (process.env.MAIN_MJS) {
   L=await cbk(555,"g:1"); e=last(L); chk("…змінили графік на завтра ще вчора — «змінено DD.MM о …»", e && /Черга 3\.2<\/b>  <i>✏️ змінено \d\d\.\d\d о \d\d:\d\d<\/i>/.test(e.b.text) && e.b.text.includes("🟩 скасували 00:00–02:00") && !e.b.text.includes("🟥"), oneLine(e));
   delete f32.chg; delete f61.chg; later(120000); await B("/status.json");
 }
+// 🔴 роботи поза графіком (основний бот 4.10.5+: ops): перемикання, аварійні, ремонтні — у стані, графіку, перетинах і /status.json
+{
+  const f32=FAKE.queues.find(q=>q.name==="3.2"), f61=FAKE.queues.find(q=>q.name==="6.1"), hmk=d=>new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Kyiv",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(NOW+120000+d*60000));
+  const a1=hmk(-30), b1=hmk(45);
+  f32.ops={today:[[a1,b1,"аварійне відключення"]],tomorrow:[["04:20","06:20","оперативні перемикання"]]}; f61.ops={today:"сміття",tomorrow:[["25","x"],["09:00","08:00","назад"]]};
+  later(120000); r=await B("/status.json"); const C=await r.json(), o=n=>C.queues.find(q=>q.name===n);
+  chk("/status.json: ops для 3.2; сміття в 6.1 — проігноровано", JSON.stringify(o("3.2").ops)===JSON.stringify({today:[[a1,b1,"аварійне відключення"]],tomorrow:[["04:20","06:20","оперативні перемикання"]]}) && !("ops" in o("6.1")) && !("ops" in o("1.1")), JSON.stringify(o("3.2").ops));
+  L=await tgp(555,"💡 Стан"); m=last(L,"sendMessage"); chk("«💡 Стан»: що зараз і що попереду", m && m.b.text.includes(`🔴 зараз аварійне відключення — до ${b1}`) && /🔴 оперативні перемикання: 04:20 – 06:20 \(\d\d\.\d\d\)/.test(m.b.text), oneLine(m));
+  L=await tgp(555,"📅 Графік"); m=last(L,"sendMessage"); chk("«📅 Графік»: окремим рядком, позначка «зараз»", m && m.b.text.includes(`└ 🔴 ${a1} – ${b1} · аварійне відключення  ◀️ зараз`) && m.b.text.includes("можливо, не в усіх будинках черги"), oneLine(m));
+  L=await cbk(555,"g:1"); e=last(L); chk("…і на завтра", e && e.b.text.includes("└ 🔴 04:20 – 06:20 · оперативні перемикання"), oneLine(e));
+  L=await cbk(555,"xr:1"); e=last(L); chk("«🗓 Перетини»: рядок під чергою", e && e.b.text.includes("└ 🔴 04:20 – 06:20 · оперативні перемикання"), oneLine(e));
+  delete f32.ops; delete f61.ops; later(120000); await B("/status.json");
+}
 console.log(errs.length?"\n❌ ПРОВАЛЕНО: "+errs.join("; "):"\nУСЕ ПРОЙДЕНО");
 if (errs.length) process.exit(1);

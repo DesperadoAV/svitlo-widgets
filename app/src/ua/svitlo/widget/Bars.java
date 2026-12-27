@@ -10,6 +10,7 @@ import android.graphics.RectF;
 /**
  * Смужка графіка на добу: жовте — світло є, сірі відрізки — планові відключення (графіка немає — темна смужка), біла риска — «зараз».
  * «Як раніше» (вибір на головному екрані, як і на сайті): темна смужка з помаранчевими відключеннями.
+ * Роботи поза графіком (перемикання, аварійні, ремонтні) — червоні відрізки, в обох виглядах; де світла за графіком і так немає — лишається відключення.
  * Під смужкою — риски щогодини (біля 0·6·12·18·24 — довші) і години 0·6·12·18·24.
  * Графік змінили — рамка навколо зміненого відрізка: червона — додали відключення, зелена — скасували (як на картинках у каналах).
  * Малюється в розмір, у якому її покаже віджет (ширина картки × 18 dp), — щоб цифри не розтягувались і не розмивались.
@@ -21,15 +22,17 @@ final class Bars {
     static final int TRACK = 0xFF2B3A48, ORANGE = 0xFFE8A33D;     // «як раніше»: темна смужка, помаранчеві відключення
     static final int ADD = 0xFFE53935, REM = 0xFF2EBD5F;          // рамки змін: додали відключення / скасували
 
+    static final int RED = 0xFFE53935;                            // роботи поза графіком: перемикання, аварійні, ремонтні
+
     /** Вибраний вигляд: true — «як раніше». */
     static boolean old(Context c) { return Data.prefs(c).getBoolean("bars_old", false); }
-    static Bitmap draw(Context c, int[][] iv, int nowMin, float wDp, float dens) { return draw(iv, nowMin, wDp, dens, old(c), null); }
-    static Bitmap draw(Context c, int[][] iv, int nowMin, float wDp, float dens, Data.Chg ch) { return draw(iv, nowMin, wDp, dens, old(c), ch); }
-    static Bitmap draw(int[][] iv, int nowMin, float wDp, float dens) { return draw(iv, nowMin, wDp, dens, false, null); }
-    static Bitmap draw(int[][] iv, int nowMin, float wDp, float dens, boolean old) { return draw(iv, nowMin, wDp, dens, old, null); }
+    static Bitmap draw(Context c, int[][] iv, int nowMin, float wDp, float dens) { return draw(iv, nowMin, wDp, dens, old(c), null, null); }
+    static Bitmap draw(Context c, int[][] iv, int nowMin, float wDp, float dens, Data.Chg ch, Data.Op[] ops) { return draw(iv, nowMin, wDp, dens, old(c), ch, ops); }
+    static Bitmap draw(int[][] iv, int nowMin, float wDp, float dens) { return draw(iv, nowMin, wDp, dens, false, null, null); }
+    static Bitmap draw(int[][] iv, int nowMin, float wDp, float dens, boolean old) { return draw(iv, nowMin, wDp, dens, old, null, null); }
 
-    /** wDp — ширина смужки в dp, dens — щільність екрана, old — вигляд «як раніше», ch — що змінилось (рамки) або null. */
-    static Bitmap draw(int[][] iv, int nowMin, float wDp, float dens, boolean old, Data.Chg ch) {
+    /** wDp — ширина смужки в dp, dens — щільність екрана, old — вигляд «як раніше», ch — що змінилось (рамки) або null, ops — роботи поза графіком (червоні) або null. */
+    static Bitmap draw(int[][] iv, int nowMin, float wDp, float dens, boolean old, Data.Chg ch, Data.Op[] ops) {
         int W = Math.max(200, Math.min(1400, Math.round(wDp * dens))), H = Math.max(24, Math.round(H_DP * dens));
         float d = H / (float) H_DP;                                   // пікселів на dp у самій картинці
         Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
@@ -41,6 +44,7 @@ final class Bars {
         c.drawRoundRect(track, r, r, p);
         c.save();
         Path clip = new Path(); clip.addRoundRect(track, r, r, Path.Direction.CW); c.clipPath(clip);
+        if (ops != null) { p.setColor(RED); for (Data.Op o : ops) c.drawRect(o.a * W / 1440f, top, Math.min(1440, o.b) * W / 1440f, top + bh, p); }
         if (iv != null) {
             p.setColor(old ? ORANGE : GREY);
             for (int[] x : iv) c.drawRect(x[0] * W / 1440f, top, Math.min(1440, x[1]) * W / 1440f, top + bh, p);

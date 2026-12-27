@@ -109,10 +109,12 @@ public class CardsWidget extends AppWidgetProvider {
      * Висоти — приблизні, із запасом на великий шрифт.
      */
     static final class Plan { final List<Data.Q> rows = new ArrayList<>(); final List<String> open = new ArrayList<>(); final List<String> open2 = new ArrayList<>(); int hidden;
+        final List<String> op0 = new ArrayList<>(), op1 = new ArrayList<>();     // …роботи поза графіком сьогодні / завтра (+ червоний рядок «🔴 04:20–06:20 …»)
         final List<String> ch0 = new ArrayList<>(), ch1 = new ArrayList<>(); }    // у яких черг графік на сьогодні / завтра змінили (+ рядок «✏️ змінено…»)
     static void markChg(Plan p, Data d, List<Data.Q> all) {
         long now = System.currentTimeMillis();
-        for (Data.Q q : all) { Data.Chg[] cc = chgs(d, q, now); if (cc[0] != null) p.ch0.add(q.name); if (cc[1] != null) p.ch1.add(q.name); }
+        for (Data.Q q : all) { Data.Chg[] cc = chgs(d, q, now); if (cc[0] != null) p.ch0.add(q.name); if (cc[1] != null) p.ch1.add(q.name);
+            Data.Op[][] oo = ops(d, q, now); if (oo[0].length > 0) p.op0.add(q.name); if (oo[1].length > 0) p.op1.add(q.name); }
     }
 
     static Plan plan(Context c, Data d, int id, List<Data.Q> all, int hDp) {
@@ -145,7 +147,7 @@ public class CardsWidget extends AppWidgetProvider {
     }
     static float cost(Plan p, int total, float fs) {
         // картка: відступи 11 + рядок ~22·шрифт; день графіка: відступи 4 + рядок ~19·шрифт + смужка з годинами 18; «ще N»: 2 + ~16·шрифт
-        int ch = 0; for (String q : p.open) if (p.ch0.contains(q)) ch++; for (String q : p.open2) if (p.ch1.contains(q)) ch++;
+        int ch = 0; for (String q : p.open) { if (p.ch0.contains(q)) ch++; if (p.op0.contains(q)) ch++; } for (String q : p.open2) { if (p.ch1.contains(q)) ch++; if (p.op1.contains(q)) ch++; }
         return p.rows.size() * (11 + 22 * fs) + (p.open.size() + p.open2.size()) * (4 + Bars.H_DP + 19 * fs) + ch * (1 + 15 * fs) + (p.rows.size() < total ? 2 + 16 * fs : 0);
     }
     /** Сховати нижню картку (спершу — нерозкриту). false — ховати нічого. */
@@ -206,14 +208,15 @@ public class CardsWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.since, q.state >= 0 && q.since > 0 ? "з " + d.hm(q.since) + (d.kyivDay(q.since) != d.kyivDay(now) ? " " + d.ddmm(q.since) : "") : "");
         int[][][] dd = days(d, q, now);
         Data.Chg[] cc = chgs(d, q, now);
+        Data.Op[][] oo = ops(d, q, now);
         int[][] a = today ? dd[0] : dd[1];
-        v.setTextViewText(R.id.t1, (today ? "Сьогодні: " : "Завтра: ") + Data.list(a));
+        v.setTextViewText(R.id.t1, Data.withOps((today ? "Сьогодні: " : "Завтра: ") + Data.list(a), today ? oo[0] : oo[1]));
         v.setViewVisibility(R.id.b1, a == null ? View.GONE : View.VISIBLE);
-        if (a != null) v.setImageViewBitmap(R.id.b1, Bars.draw(c, a, today ? d.kyivMin(now) : -1, barW, dens, today ? cc[0] : cc[1]));   // тут лише рамки: місця під рядок немає
+        if (a != null) v.setImageViewBitmap(R.id.b1, Bars.draw(c, a, today ? d.kyivMin(now) : -1, barW, dens, today ? cc[0] : cc[1], today ? oo[0] : oo[1]));   // тут лише рамки: місця під рядок немає
         boolean two = both && today && dd[1] != null;
         v.setViewVisibility(R.id.t2, two ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.b2, two ? View.VISIBLE : View.GONE);
-        if (two) { v.setTextViewText(R.id.t2, "Завтра: " + Data.list(dd[1])); v.setImageViewBitmap(R.id.b2, Bars.draw(c, dd[1], -1, barW, dens, cc[1])); }
+        if (two) { v.setTextViewText(R.id.t2, Data.withOps("Завтра: " + Data.list(dd[1]), oo[1])); v.setImageViewBitmap(R.id.b2, Bars.draw(c, dd[1], -1, barW, dens, cc[1], oo[1])); }
         if (big) {                                                  // одна черга на весь віджет — шрифт більший
             int sp = android.util.TypedValue.COMPLEX_UNIT_SP;
             v.setTextViewTextSize(R.id.name, sp, 20); v.setTextViewTextSize(R.id.since, sp, 14); v.setTextViewTextSize(R.id.status, sp, 18);
@@ -353,6 +356,15 @@ public class CardsWidget extends AppWidgetProvider {
         int sh = d == null ? 0 : d.dayShift(now);
         return new Data.Chg[]{ sh <= 0 ? q.chT : sh == 1 ? q.chM : null, sh <= 0 ? q.chM : null };
     }
+    /** Роботи поза графіком на [сьогодні, завтра] — так само, як days(). */
+    static Data.Op[][] ops(Data d, Data.Q q, long now) {
+        int sh = d == null ? 0 : d.dayShift(now);
+        return new Data.Op[][]{ sh <= 0 ? q.opT : sh == 1 ? q.opM : Data.NO_OPS, sh <= 0 ? q.opM : Data.NO_OPS };
+    }
+    static void opsLine(RemoteViews v, int id, Data.Op[] l) {
+        v.setViewVisibility(id, l == null || l.length == 0 ? View.GONE : View.VISIBLE);
+        if (l != null && l.length > 0) v.setTextViewText(id, Data.opsList(l, true));
+    }
     static void chgLine(RemoteViews v, int id, Data d, Data.Chg c, long now) {
         v.setViewVisibility(id, c == null ? View.GONE : View.VISIBLE);
         if (c != null) v.setTextViewText(id, d.chgText(c, now));
@@ -362,6 +374,7 @@ public class CardsWidget extends AppWidgetProvider {
         if (d == null || q.state < 0) return "немає даних";
         int[][][] dd = days(d, q, now); int m = d.kyivMin(now);
         int t = q.state == 0 ? outageEnd(dd[0], dd[1], m) : nextStart(dd[0], dd[1], m);
+        if (q.state == 0 && t < 0) { Data.Op o = Data.opNow(ops(d, q, now)[0], m); if (o != null) t = o.b; }   // не за графіком, але саме йдуть роботи
         if (t >= 0) return (q.state == 0 ? "до " : "відкл ") + Data.hm(t % 1440);
         return q.since > 0 ? "з " + d.hm(q.since) : "";
     }
@@ -373,7 +386,8 @@ public class CardsWidget extends AppWidgetProvider {
         String plan;
         if (q.state == 0) {
             int e = outageEnd(dd[0], dd[1], m);
-            plan = e >= 0 ? "увімкнуть ~" + Data.hm(e % 1440) + (e >= 1440 ? " завтра" : "") : dd[0] != null ? "позапланово" : "";
+            Data.Op o = e >= 0 ? null : Data.opNow(ops(d, q, now)[0], m);
+            plan = e >= 0 ? "увімкнуть ~" + Data.hm(e % 1440) + (e >= 1440 ? " завтра" : "") : o != null ? "роботи до " + Data.hm(o.b) : dd[0] != null ? "позапланово" : "";
         } else {
             int s = nextStart(dd[0], dd[1], m);
             plan = s >= 0 ? "відкл. " + (s >= 1440 ? "завтра " : "о ") + Data.hm(s % 1440) : dd[0] != null ? "відключень немає" : "";
@@ -485,14 +499,17 @@ public class CardsWidget extends AppWidgetProvider {
             int sh = d.dayShift(now);                      // після півночі «завтра» стає «сьогодні»
             int[][] a = sh <= 0 ? q.today : sh == 1 ? q.tomorrow : null, b = sh <= 0 ? q.tomorrow : null;
             Data.Chg[] cc = chgs(d, q, now);
+            Data.Op[][] oo = ops(d, q, now);
             v.setTextViewText(R.id.t1, "Сьогодні: " + Data.list(a));
             v.setViewVisibility(R.id.b1, a == null ? View.GONE : View.VISIBLE);
-            if (a != null) v.setImageViewBitmap(R.id.b1, Bars.draw(c, a, d.kyivMin(now), barW, dens, cc[0]));
+            if (a != null) v.setImageViewBitmap(R.id.b1, Bars.draw(c, a, d.kyivMin(now), barW, dens, cc[0], oo[0]));
+            opsLine(v, R.id.o1, oo[0]);
             chgLine(v, R.id.c1, d, a == null ? null : cc[0], now);
             boolean hasB = ex2 && b != null;
             v.setViewVisibility(R.id.t2, hasB ? View.VISIBLE : View.GONE);
             v.setViewVisibility(R.id.b2, hasB ? View.VISIBLE : View.GONE);
-            if (hasB) { v.setTextViewText(R.id.t2, "Завтра: " + Data.list(b)); v.setImageViewBitmap(R.id.b2, Bars.draw(c, b, -1, barW, dens, cc[1])); }
+            if (hasB) { v.setTextViewText(R.id.t2, "Завтра: " + Data.list(b)); v.setImageViewBitmap(R.id.b2, Bars.draw(c, b, -1, barW, dens, cc[1], oo[1])); }
+            opsLine(v, R.id.o2, hasB ? oo[1] : null);
             chgLine(v, R.id.c2, d, hasB ? cc[1] : null, now);
         }
         if (inList) { v.setOnClickFillInIntent(R.id.card, new Intent().putExtra(EXTRA_Q, q.name)); return v; }

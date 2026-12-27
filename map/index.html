@@ -105,7 +105,8 @@
         .q-header button:focus-visible, .address-item:focus-visible { outline-offset: -3px; }
         .q-info-box { flex: 1; display: flex; align-items: center; gap: 12px; padding: 6px 16px; font-weight: 600; text-align: left; }
         .q-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-        .q-st { font-size: 13px; font-weight: 400; color: var(--quiet); }   /* стан черги з таблиці (як було в розділі «Черги») */
+        .q-st { font-size: 13px; font-weight: 400; color: var(--quiet); }
+        .q-op { color: #d32f2f; font-weight: 600; }   /* роботи поза графіком: перемикання, аварійні, ремонтні */   /* стан черги з таблиці (як було в розділі «Черги») */
         .q-chev { flex: none; color: var(--quiet); font-size: 18px; transition: transform .15s; }
         .q-header.open .q-chev { transform: rotate(90deg); }
         .q-color-box { flex: none; width: 16px; height: 16px; border-radius: 3px; }
@@ -586,6 +587,21 @@ function queueLine(q, S, nowMs) {
     if (cur) return `За графіком світла немає до ${fmt(cur[1])}`;
     return next ? `За графіком світло є до ${fmt(next[0])}` : '';
 }
+// 🔴 роботи поза графіком (перемикання, аварійні, ремонтні): що триває зараз або найближче попереду — «04:20–06:20 оперативні перемикання (завтра)»; немає — ''
+function queueOps(q, S, nowMs) {
+    const k = new Date(nowMs + (+S.kyiv_offset_min || 0) * 60000), p2 = n => String(n).padStart(2, '0'), o = (q && q.ops) || {};
+    const today = `${p2(k.getUTCDate())}.${p2(k.getUTCMonth() + 1)}.${k.getUTCFullYear()}`, nowMin = k.getUTCHours() * 60 + k.getUTCMinutes();
+    const D = S.today === today ? [[o.today, 0], [o.tomorrow, 1440]] : S.tomorrow === today ? [[o.tomorrow, 0]] : [];
+    const l = [];
+    D.forEach(([d, add]) => (Array.isArray(d) ? d : []).forEach(x => { const a = hmMin(x[0]), b = hmMin(x[1]); if (a !== null && b !== null && b > a && b + add > nowMin) l.push([a + add, b + add, `${x[0]}–${x[1]}`, String(x[2] || 'оперативні перемикання')]); }));
+    l.sort((x, y) => x[0] - y[0]);
+    if (!l.length) return '';
+    return l[0][0] <= nowMin ? `зараз ${l[0][3]} — до ${l[0][2].split('–')[1]}` : `${l[0][2]} ${l[0][3]}${l[0][0] >= 1440 ? ' (завтра)' : ''}`;
+}
+function queueOpsText(q) {
+    const x = qStat && Date.now() - qStatAt < STATUS_MAX_AGE_MS ? qStat.queues.find(z => z.name === q) : null;
+    return x ? queueOps(x, qStat, Date.now()) : '';
+}
 function queueText(q) {
     if (qStat && Date.now() - qStatAt < STATUS_MAX_AGE_MS) {
         const x = qStat.queues.find(z => z.name === q);
@@ -737,9 +753,9 @@ window.addEventListener('online', onResume);
             for(let q in QUEUE_CONFIG) {
                 const col = QUEUE_CONFIG[q].color;
                 const isVisible = map.hasLayer(layers[q]);
-                const st = queueText(q);
+                const st = queueText(q), op = queueOpsText(q);
                 const addresses = Object.keys(markersStore[q] || {}).sort((a,b) => a.localeCompare(b, 'uk'));
-                html += `<div class="q-header"><button type="button" class="q-info-box" onclick="toggleAccordion('${q}')"><i class="q-color-box" style="background:${col}"></i><span class="q-txt"><span>Черга ${q}</span>${st ? `<span class="q-st">${st}</span>` : ''}</span>${isVisible ? '' : '<span class="q-off">сховано</span>'}<span class="q-chev" aria-hidden="true">›</span></button></div><div class="address-list" id="list-${q}">${addresses.map(a => `<button type="button" class="address-item" onclick="focusAddr('${q}','${jsArg(a)}')">${a}${hidden.has(markersStore[q][a]._id) ? ' <span class="q-off">сховано</span>' : ''}</button>`).join('')}</div>`;
+                html += `<div class="q-header"><button type="button" class="q-info-box" onclick="toggleAccordion('${q}')"><i class="q-color-box" style="background:${col}"></i><span class="q-txt"><span>Черга ${q}</span>${st ? `<span class="q-st">${st}</span>` : ''}${op ? `<span class="q-st q-op">🔴 ${escHtml(op)}</span>` : ''}</span>${isVisible ? '' : '<span class="q-off">сховано</span>'}<span class="q-chev" aria-hidden="true">›</span></button></div><div class="address-list" id="list-${q}">${addresses.map(a => `<button type="button" class="address-item" onclick="focusAddr('${q}','${jsArg(a)}')">${a}${hidden.has(markersStore[q][a]._id) ? ' <span class="q-off">сховано</span>' : ''}</button>`).join('')}</div>`;
             }
             html += `<div class="q-header"><button type="button" class="q-info-box" onclick="toggleAccordion('nez')"><i class="q-color-box" style="background:var(--ink)"></i><span class="q-txt"><span>Пункти Незламності</span></span><span class="q-chev" aria-hidden="true">›</span></button></div><div class="address-list" id="list-nez">${PUNKT_NEZLAMNOSTI.map(p => `<button type="button" class="address-item" onclick="focusNez(${p.lat},${p.lng})">${p.name}</button>`).join('')}</div>`;
             return html;

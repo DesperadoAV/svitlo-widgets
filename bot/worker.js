@@ -147,7 +147,7 @@ function fromMain(env, j) {
   return {
     now: +j.now, d0: String(j.today || fmtDate(j.now)), d1: String(j.tomorrow || nextDayOf(j.now)), off: Number.isFinite(+j.kyiv_offset_min) ? +j.kyiv_offset_min : kyivOffMin(j.now),
     map: j.map || MAP_DEFAULT, site: String(env.SITE_URL || j.site || MAIN(env) + "/"),
-    queues: j.queues.filter(q => q && q.name).map(q => ({ name: String(q.name), state: st(q.state), since: +q.since || 0, today: ok(q.today), tomorrow: ok(q.tomorrow), chg: chgOf(q.chg) })),
+    queues: j.queues.filter(q => q && q.name).map(q => ({ name: String(q.name), state: st(q.state), since: +q.since || 0, today: ok(q.today), tomorrow: ok(q.tomorrow), chg: chgOf(q.chg), ops: opsOf(q.ops) })),
     notice: noticeOf(j.notice),
   };
 }
@@ -158,6 +158,13 @@ function chgOf(c) {
   const one = x => x && typeof x === "object" && (Array.isArray(x.add) || Array.isArray(x.rem)) ? { add: ok(x.add), rem: ok(x.rem), at: +x.at || 0 } : null;
   const r = [one(c.today), one(c.tomorrow)].map(x => x && (x.add.length || x.rem.length) ? x : null);
   return r[0] || r[1] ? r : null;
+}
+// 🔴 роботи поза графіком (основний бот 4.10.5+): перемикання, аварійні, ремонтні — [сьогодні, завтра], кожна — [початок, кінець, назва]; немає — null
+function opsOf(o) {
+  if (!o || typeof o !== "object") return null;
+  const one = l => (Array.isArray(l) ? l : []).filter(x => Array.isArray(x) && /^\d\d:\d\d$/.test(x[0]) && /^\d\d:\d\d$/.test(x[1])).map(x => [...(merge([[x[0], x[1]]])[0] || [0, 0]), String(x[2] || "оперативні перемикання").slice(0, 60)]).filter(x => x[0] < x[1]).slice(0, 12);
+  const r = [one(o.today), one(o.tomorrow)];
+  return r[0].length || r[1].length ? r : null;
 }
 // 📢 оголошення з адмін-бота (основний бот 4.1.0+): лише коли все на місці
 const noticeOf = n => n && +n.id && typeof n.text === "string" && n.text.trim() && Array.isArray(n.to) && +n.until > 0
@@ -196,7 +203,8 @@ function statusJson(S) {
     v: 1, now: S.now, today: S.d0, tomorrow: S.d1, kyiv_offset_min: S.off, map: S.map, site: S.site,
     queues: S.queues.map(x => ({ name: x.name, state: x.state === 1 ? "on" : x.state === 0 ? "off" : "unknown", since: x.since || null,
       today: x.today && x.today.map(([a, b]) => [hm(a), b >= 1440 ? "24:00" : hm(b)]), tomorrow: x.tomorrow && x.tomorrow.map(([a, b]) => [hm(a), b >= 1440 ? "24:00" : hm(b)]),
-      ...(x.chg ? { chg: Object.fromEntries(["today", "tomorrow"].map((k, i) => [k, x.chg[i] ? { add: x.chg[i].add.map(tj), rem: x.chg[i].rem.map(tj), at: x.chg[i].at || null } : null])) } : {}) })),
+      ...(x.chg ? { chg: Object.fromEntries(["today", "tomorrow"].map((k, i) => [k, x.chg[i] ? { add: x.chg[i].add.map(tj), rem: x.chg[i].rem.map(tj), at: x.chg[i].at || null } : null])) } : {}),
+      ...(x.ops ? { ops: { today: x.ops[0].map(y => [...tj(y), y[2]]), tomorrow: x.ops[1].map(y => [...tj(y), y[2]]) } } : {}) })),
     notice: S.notice && S.notice.until > S.now ? S.notice : null,
   };
 }
@@ -296,6 +304,7 @@ function statusView(S, mine, offer) {
     if (q.state >= 0 && q.since) l.push(`🕓 з ${at(q.since, S)} · ${dur(now - q.since)}`);
     const cur = inOutage(q, S, now), nx = nextOutage(q, S, now);
     if (cur) l.push(`⏳ за графіком відключення до ${till(cur, S)}`);
+    l.push(...opsSoon(q, S, now));
     if (nx) l.push((cur ? "⏭ далі за графіком:" : `⏭ відключення через ${dur(nx.start - now)}:`) + `\n    ⚫ ${range(nx.start, nx.end, S)}`);
     else if (!cur) l.push(q.today === null ? "🗓 графіка ще немає" : q.tomorrow === null ? "✅ сьогодні відключень більше немає" : "✅ до кінця завтра відключень немає");
     parts.push(l.join("\n    "));
@@ -313,6 +322,19 @@ function ivLines(l, nowMin) {
   if (!l.length) return "  └ 💡 відключень немає";
   return l.map(x => `  └ ⚫ ${span(x)}` + (nowMin >= x[0] && nowMin < x[1] ? "  ◀️ зараз" : "")).join("\n") + `\n  <i>без світла ${hours(total(l))}</i>`;
 }
+// 🔴 роботи поза графіком: «🔴 04:20 – 06:20 · оперативні перемикання» — окремими рядками під відключеннями
+const opsD = (q, d) => q.ops ? q.ops[d] : [];
+const opsBy = l => [...new Set(l.map(x => x[2]))].map(t => [t, l.filter(x => x[2] === t)]);
+const OPS_NOTE = "<i>(можливо, не в усіх будинках черги)</i>";
+const opsLines = (q, d, nowMin = -1) => opsD(q, d).map(x => `\n  └ 🔴 ${span(x)} · ${esc(x[2])}` + (nowMin >= x[0] && nowMin < x[1] ? "  ◀️ зараз" : "")).join("") + (opsD(q, d).length ? "\n  " + OPS_NOTE : "");
+function opsNowOf(q, S, now) { const m = (now - kyivMidnight(S)) / 60000; return opsD(q, 0).find(x => x[0] <= m && m < x[1]) || opsD(q, 1).find(x => 1440 + x[0] <= m && m < 1440 + x[1]) || null; }
+function opsSoon(q, S, now) {                           // у «💡 Стан»: що триває зараз і найближче попереду
+  const m = (now - kyivMidnight(S)) / 60000, all = [0, 1].flatMap(d => opsD(q, d).map(x => [d * 1440 + x[0], d * 1440 + x[1], x[2], d, x])).sort((a, b) => a[0] - b[0]);
+  const cur = all.find(x => x[0] <= m && m < x[1]), nx = all.find(x => x[0] > m), out = [];
+  if (cur) out.push(`🔴 зараз ${esc(cur[2])} — до ${hm(cur[4][1])} ${OPS_NOTE}`);
+  if (nx) out.push(`🔴 ${esc(nx[2])}: ${span(nx[4])}${nx[3] ? ` (${S.d1.slice(0, 5)})` : ""}` + (cur ? "" : " " + OPS_NOTE));
+  return out;
+}
 // ✏️ зміни графіка: «🟥 додали …», «🟩 скасували …» (у Telegram кольоровим може бути лише значок)
 const chgParts = c => [c.add.length ? "🟥 додали " + spans(c.add) : "", c.rem.length ? "🟩 скасували " + spans(c.rem) : ""].filter(Boolean);
 const whenCh = (at, S) => !at ? "" : (fmtDate(at) === fmtDate(S.now) ? "" : fmtDate(at).slice(0, 5) + " ") + "о " + fmtTime(at);
@@ -320,7 +342,7 @@ function schedView(S, mine, d) {
   const nowMin = d ? -1 : Math.floor((S.now - kyivMidnight(S)) / 60000);
   const qs = mine.map(n => qOf(S, n)).filter(Boolean);
   let text = `📅 <b>Графік на ${dayTitle(S, d)}</b>\n\n` + qs.map(q => { const c = q.chg && q.chg[d];
-    return `🏢 <b>Черга ${esc(q.name)}</b>` + (c ? `  <i>✏️ змінено ${whenCh(c.at, S)}</i>` : "") + "\n" + ivLines(d ? q.tomorrow : q.today, nowMin) + (c ? "\n  " + chgParts(c).join(" · ") : ""); }).join("\n\n");
+    return `🏢 <b>Черга ${esc(q.name)}</b>` + (c ? `  <i>✏️ змінено ${whenCh(c.at, S)}</i>` : "") + "\n" + ivLines(d ? q.tomorrow : q.today, nowMin) + opsLines(q, d, nowMin) + (c ? "\n  " + chgParts(c).join(" · ") : ""); }).join("\n\n");
   if (d && qs.every(q => q.tomorrow === null)) text += "\n\n<i>Графік на завтра зазвичай з'являється ввечері. Щойно буде — бот надішле його (🔔 Сповіщення → 📅).</i>";
   return { text, reply_markup: { inline_keyboard: [
     [{ text: (d ? "" : "✅ ") + "Сьогодні", callback_data: "g:0" }, { text: (d ? "✅ " : "") + "Завтра", callback_data: "g:1" }],
@@ -342,7 +364,8 @@ function cmpText(S, sel, d) {
   const qs = sel.map(n => qOf(S, n)).filter(Boolean), L = {};
   for (const q of qs) L[q.name] = d ? q.tomorrow : q.today;
   const head = `🗓 <b>Перетини на ${dayTitle(S, d)}</b>\n\n📝 <b>Відключення:</b>\n` + qs.map(q => `🏢 <b>Черга ${esc(q.name)}:</b>\n` +
-    (L[q.name] === null ? "  └ ❔ графіка ще немає" : L[q.name].length ? L[q.name].map(x => "  └ " + span(x)).join("\n") : "  └ 🟡 світло є")).join("\n");
+    (L[q.name] === null ? "  └ ❔ графіка ще немає" : L[q.name].length ? L[q.name].map(x => "  └ " + span(x)).join("\n") : "  └ 🟡 світло є") + opsD(q, d).map(x => `\n  └ 🔴 ${span(x)} · ${esc(x[2])}`).join("")).join("\n") +
+    (qs.some(q => opsD(q, d).length) ? "\n<i>🔴 — можливо, не в усіх будинках черги</i>" : "");
   const known = qs.filter(q => L[q.name] !== null);
   if (!known.length) return head + "\n\nГрафіка на цей день ще немає.";
   // відрізки дня, де в кожній черзі стан той самий (точно до хвилини)
@@ -541,9 +564,10 @@ function range(a, b, S, sep = " – ") {
 const till = (ms, S) => fmtTime(ms) === "00:00" ? "24:00" + (fmtDate(ms - 60000) !== fmtDate(S.now) ? " (" + fmtDate(ms - 60000).slice(0, 5) + ")" : "") : at(ms, S);
 function evLost(q, p, S) {
   const t = q.since || S.now, end = inOutage(q, S, t + 60000);
-  const plan = end ? `🗓 За графіком відключення до ${till(end, S)}` : "🗓 Позапланово (за графіком світло мало бути)";
+  const op = end ? null : opsNowOf(q, S, t + 60000);   // не за графіком, але саме йдуть роботи
+  const plan = end ? `🗓 За графіком відключення до ${till(end, S)}` : op ? `🔴 Зараз ${esc(op[2])} — до ${hm(op[1])}` : "🗓 Позапланово (за графіком світло мало бути)";
   const was = p[1] ? `\n☀️ Світло було: ${dur(t - p[1])}` : "";
-  return { kind: "lost", q: q.name, title: `🔴 Черга ${q.name}: світло зникло`, body: `о ${fmtTime(t)}` + (p[1] ? ` · було ${dur(t - p[1])}` : "") + (end ? ` · за графіком до ${till(end, S)}` : " · позапланово"),
+  return { kind: "lost", q: q.name, title: `🔴 Черга ${q.name}: світло зникло`, body: `о ${fmtTime(t)}` + (p[1] ? ` · було ${dur(t - p[1])}` : "") + (end ? ` · за графіком до ${till(end, S)}` : op ? ` · ${op[2]} до ${hm(op[1])}` : " · позапланово"),
     text: `🔴 <b>${q.name}: світло зникло о ${fmtTime(t)}</b>${was}\n${plan}` };
 }
 function evBack(q, p, S) {
@@ -636,7 +660,7 @@ function schedMsg(S, evs) {                             // одне повідо
     const allNew = l.every(e => e.was === null), allCh = l.every(e => e.was !== null), dw = day ? "завтра" : "сьогодні", dd = day ? S.d1 : S.d0;
     const h = (allNew ? `📅 <b>З'явився графік на ${dw}</b>` : allCh ? `✏️ <b>Змінився графік на ${dw}</b>` : `📅 <b>Графік на ${dw}</b>`) + ` · ${dd.slice(0, 5)}, ${dayName(dd)}`;
     out.push(h + "\n\n" + l.map(e => `🏢 <b>Черга ${esc(e.q.name)}</b>` + (allNew || allCh ? "" : e.was === null ? " · новий" : " · змінено") + "\n" +
-      ivLines(day ? e.q.tomorrow : e.q.today, -1) +
+      ivLines(day ? e.q.tomorrow : e.q.today, -1) + opsLines(e.q, day) +
       (e.was !== null ? wasLines(e.was, day ? e.q.tomorrow : e.q.today) : "")).join("\n\n"));
   }
   return out.join("\n\n");
@@ -647,7 +671,8 @@ async function deliverSched(env, S, evs) {
     const title = e.was === null ? `📅 Черга ${e.q.name}: графік на ${dw}` : `✏️ Черга ${e.q.name}: змінився графік на ${dw}`;
     const c = e.was !== null ? ivDiff(fromKey(e.was), l) : null;
     const body = `${dd.slice(0, 5)}: ` + (l.length ? l.map(x => hm(x[0]) + "–" + hm(x[1])).join(", ") : "відключень немає") +
-      (c && (c.add.length || c.rem.length) ? " · " + [c.add.length ? "🟥 +" + spans(c.add) : "", c.rem.length ? "🟩 −" + spans(c.rem) : ""].filter(Boolean).join(" · ") : "");
+      (c && (c.add.length || c.rem.length) ? " · " + [c.add.length ? "🟥 +" + spans(c.add) : "", c.rem.length ? "🟩 −" + spans(c.rem) : ""].filter(Boolean).join(" · ") : "") +
+      opsBy(opsD(e.q, e.day)).map(([t, x]) => ` · 🔴 ${t} ${spans(x)}`).join("");
     await webEnqueue(env, "sched", e.q.name, { kind: "sched", q: e.q.name, day: dd, d: e.day, title, body, tag: "s:" + e.q.name, url: "/#compare=" + encodeURIComponent(e.q.name) + "&d=" + e.day, at: Date.now() });
     if (env.FCM_SA) await fcmSend(env, topic("sched", e.q.name), { kind: "sched", q: e.q.name, day: dd, title, body, at: String(Date.now()) }, "43200s").catch(err => fcmErr(env, String(err && err.message || err)));
   }

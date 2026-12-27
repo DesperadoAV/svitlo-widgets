@@ -21,8 +21,13 @@ final class Data {
     static final class Q {
         String name; int state; long since;        // state: 1 є світло, 0 немає, -1 немає даних
         int[][] today, tomorrow;                    // хвилини від початку доби; null — графіка немає
+        Op[] opT = NO_OPS, opM = NO_OPS;            // роботи поза графіком сьогодні / завтра (перемикання, аварійні, ремонтні) — завжди червоним
         Chg chT, chM;                               // що змінилось в останньому оновленні графіка на сьогодні / завтра (null — не змінювали)
     }
+    /** Робота поза графіком черги: a–b (хвилини від початку доби), t — що саме («оперативні перемикання», «аварійне відключення»…). */
+    static final class Op { int a, b; String t; }
+    static final Op[] NO_OPS = new Op[0];
+    static final int RED = 0xFFFF6B6B;              // текст про роботи — червоний, як і самі відрізки на смужках
     /** Зміна графіка: add — додали відключення (червона рамка), rem — скасували (зелена); at — коли. */
     static final class Chg { int[][] add, rem; long at; }
 
@@ -50,6 +55,8 @@ final class Data {
             q.since = x.isNull("since") ? 0 : x.optLong("since", 0);
             q.today = iv(x.optJSONArray("today"));
             q.tomorrow = iv(x.optJSONArray("tomorrow"));
+            JSONObject op = x.optJSONObject("ops");
+            if (op != null) { q.opT = ops(op.optJSONArray("today")); q.opM = ops(op.optJSONArray("tomorrow")); }
             JSONObject cg = x.optJSONObject("chg");
             if (cg != null) { q.chT = chg(cg.optJSONObject("today")); q.chM = chg(cg.optJSONObject("tomorrow")); }
             d.qs.add(q);
@@ -61,6 +68,35 @@ final class Data {
         int[][] r = new int[a.length()][2];
         for (int i = 0; i < a.length(); i++) { JSONArray p = a.getJSONArray(i); r[i][0] = min(p.getString(0)); r[i][1] = min(p.getString(1)); }
         return r;
+    }
+    private static Op[] ops(JSONArray a) {
+        List<Op> r = new ArrayList<>();
+        for (int i = 0; a != null && i < a.length(); i++) {
+            try {
+                JSONArray p = a.getJSONArray(i); Op o = new Op();
+                o.a = min(p.getString(0)); o.b = min(p.getString(1)); o.t = p.optString(2, ""); if (o.t.isEmpty()) o.t = "оперативні перемикання";
+                if (o.a < o.b) r.add(o);
+            } catch (Exception ignored) { }          // незрозумілий запис пропускаємо — решта даних важливіша
+        }
+        return r.toArray(NO_OPS);
+    }
+    /** Що триває зараз (m — хвилина доби) або null. */
+    static Op opNow(Op[] l, int m) { for (Op o : l) if (o.a <= m && m < o.b) return o; return null; }
+    /** «🔴 04:20–06:20 оперативні перемикання»; full = false — лише години: «🔴 04:20–06:20». */
+    static String opsList(Op[] l, boolean full) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < l.length; i++) {
+            b.append(b.length() == 0 ? "🔴 " : ", ").append(hm(l[i].a)).append("–").append(hm(l[i].b));
+            if (full && (i + 1 == l.length || !l[i + 1].t.equals(l[i].t))) b.append(" ").append(l[i].t);
+        }
+        return b.toString();
+    }
+    /** Рядок тексту s, а за ним — роботи червоним (лише години). */
+    static CharSequence withOps(String s, Op[] l) {
+        if (l.length == 0) return s;
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(s).append("  ");
+        part(b, opsList(l, false), RED);
+        return b;
     }
     private static Chg chg(JSONObject o) {
         if (o == null) return null;

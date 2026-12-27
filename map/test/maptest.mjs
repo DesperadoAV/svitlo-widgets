@@ -18,10 +18,10 @@ const extCsv = () => csvq([['Черга', 'Адреса', 'Світло', 'Он�
 const kd = add => { const k = new Date(Date.now() + 120 * 60000 + add * 86400000); return [k.getUTCDate(), k.getUTCMonth() + 1].map(n => String(n).padStart(2, '0')).join('.') + '.' + k.getUTCFullYear(); };
 let HOUSES = null, STATUS_OK = true, stHits = 0;
 const STATUS = { v: 1, now: Date.now(), today: kd(0), tomorrow: kd(1), kyiv_offset_min: 120, queues: [
-  { name: '1.1', state: 'on', today: [], tomorrow: [['06:00', '10:00']] },
+  { name: '1.1', state: 'on', today: [], tomorrow: [['06:00', '10:00']], ops: { today: [], tomorrow: [['04:20', '06:20', 'оперативні перемикання']] } },
   { name: '2.1', state: 'on', today: [], tomorrow: [] },
   { name: '3.1', state: 'off', today: [['00:00', '24:00']], tomorrow: [['00:00', '02:00']] },
-  { name: '3.2', state: 'off', today: [], tomorrow: [] },
+  { name: '3.2', state: 'off', today: [], tomorrow: [], ops: { today: [['00:00', '24:00', 'аварійне <b>відключення</b>']], tomorrow: [] } },
   { name: '4.1', state: 'unknown', today: [['00:00', '24:00']], tomorrow: null },
   { name: '6.1', state: 'on', today: [], tomorrow: null } ] };
 const errs = []; const chk = (n, c, x = '') => { console.log((c ? '✅' : '❌') + ' ' + n + (x !== '' ? ' | ' + String(x).slice(0, 200) : '')); if (!c) errs.push(n); };
@@ -184,6 +184,8 @@ chk('«Черги»: світло є до початку наступного в
 chk('…відключень за графіком немає — просто «Світло є»', QL['2.1'] === 'Світло є' && QL['6.1'] === 'Світло є', JSON.stringify(QL));
 chk('…світла немає до кінця відключення (через північ — злито: до завтра 02:00)', QL['3.1'] === 'Світла немає до завтра 02:00', JSON.stringify(QL));
 chk('…світла немає, а за графіком мало бути — «поза графіком»', QL['3.2'] === 'Світла немає (поза графіком)', JSON.stringify(QL));
+const QO = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('#menu-list .q-op')].map(e => [e.closest('.q-txt').firstElementChild.textContent.replace('Черга ', ''), [e.textContent, getComputedStyle(e).color]])));
+chk('🔴 роботи поза графіком — червоним під чергою: завтрашні перемикання, аварійне зараз; в інших — нічого', JSON.stringify(Object.keys(QO)) === '["1.1","3.2"]' && QO['1.1'][0] === '🔴 04:20–06:20 оперативні перемикання (завтра)' && QO['3.2'][0] === '🔴 зараз аварійне <b>відключення</b> — до 24:00' && QO['1.1'][1] === 'rgb(211, 47, 47)', JSON.stringify(QO));
 chk('…плати мовчать — за графіком', QL['4.1'] === 'За графіком світла немає до 24:00', JSON.stringify(QL));
 chk('…кнопка «Черги» підсвічена, поки розділ відкритий', await pg.$eval('.side-btn', b => b.classList.contains('on')));
 await shot('m12_cherhy_stan');

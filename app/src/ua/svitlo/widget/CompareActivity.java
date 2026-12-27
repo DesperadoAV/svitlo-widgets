@@ -143,6 +143,8 @@ public class CompareActivity extends Activity {
         return k == 0 ? q.today : k == 1 ? q.tomorrow : null;
     }
 
+    static Data.Op[] dayOps(Data d, Data.Q q, int day) { return CardsWidget.ops(d, q, System.currentTimeMillis())[day == 0 ? 0 : 1]; }
+
     void render() {
         Data d = Data.cached(this);
         qgrid.removeAllViews(); out.removeAllViews();
@@ -189,12 +191,19 @@ public class CompareActivity extends Activity {
                 TextView t = new TextView(this); t.setText("графіка ще немає"); t.setTextColor(Ui.HINT); t.setTextSize(14);
                 r.addView(t); miss.add(q.name);
             } else {
-                ImageView im = new ImageView(this); im.setImageBitmap(Bars.draw(this, iv, nowMin, barW, dens)); im.setAdjustViewBounds(true);
+                ImageView im = new ImageView(this); im.setImageBitmap(Bars.draw(this, iv, nowMin, barW, dens, null, dayOps(d, q, day))); im.setAdjustViewBounds(true);
                 r.addView(im, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
                 known.add(q);
             }
             card.addView(r);
         }
+
+        // 🔴 роботи поза графіком: «🔴 04:20–06:20 оперативні перемикання — усі черги» (однакові — одним рядком)
+        java.util.LinkedHashMap<String, List<String>> og = new java.util.LinkedHashMap<>();
+        for (Data.Q q : qs) { Data.Op[] l = dayOps(d, q, day); if (l.length == 0) continue; String k = Data.opsList(l, true); if (!og.containsKey(k)) og.put(k, new ArrayList<String>()); og.get(k).add(q.name); }
+        for (java.util.Map.Entry<String, List<String>> e : og.entrySet())
+            Ui.text(this, out, e.getKey() + (qs.size() > 1 ? " — " + (e.getValue().size() == qs.size() ? "усі " + (sel.isEmpty() ? "" : "вибрані ") + "черги" : join(e.getValue())) : ""), 14, Data.RED, true).setPadding(Ui.dp(this, 4), Ui.dp(this, 8), 0, 0);
+        if (!og.isEmpty()) Ui.text(this, out, "(можливо, не в усіх будинках черги)", 12, Ui.HINT, false).setPadding(Ui.dp(this, 4), 0, 0, 0);
 
         // відрізки дня, де в кожній черзі стан той самий (точно до хвилини)
         int segs = 0, allOff = 0;
@@ -215,7 +224,7 @@ public class CompareActivity extends Activity {
         }
         if (!miss.isEmpty() && !known.isEmpty()) Ui.text(this, out, "Без графіка: " + Prefs.join(miss).replace(",", ", "), 13, Ui.HINT, false).setPadding(Ui.dp(this, 4), Ui.dp(this, 6), 0, 0);
         List<String> qn = new ArrayList<>(); for (Data.Q q : qs) qn.add(q.name);
-        android.util.Log.i(TAG, "compare d" + day + " " + qn + " segs " + segs + " alloff " + allOff + " known " + known.size() + " bars " + (Bars.old(this) ? "old" : "new"));
+        android.util.Log.i(TAG, "compare d" + day + " " + qn + " segs " + segs + " alloff " + allOff + " known " + known.size() + " ops " + og.size() + " bars " + (Bars.old(this) ? "old" : "new"));
     }
 
     String sig(Data d, List<Data.Q> known, int m) {

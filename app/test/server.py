@@ -33,6 +33,9 @@ class H(BaseHTTPRequestHandler):
         # ✏️ що змінилось (основний бот 4.7.7+): 3.2 сьогодні — додали 20:00–22:00, скасували 12:00–14:00; 6.1 завтра — скасували 10:00–12:00
         data["queues"][3]["chg"] = {"today": {"add": [["20:00", "22:00"]], "rem": [["12:00", "14:00"]], "at": now - 40 * 60000}, "tomorrow": None}
         data["queues"][5]["chg"] = {"today": None, "tomorrow": {"add": [], "rem": [["10:00", "12:00"]], "at": now - 25 * 60000}}
+        # 🔴 роботи поза графіком (основний бот 4.10.5+): 3.2 сьогодні — перемикання, 6.1 завтра — аварійне
+        data["queues"][3]["ops"] = {"today": [["04:20", "06:20", "оперативні перемикання"]], "tomorrow": []}
+        data["queues"][5]["ops"] = {"today": [], "tomorrow": [["09:00", "11:00", "аварійне відключення"]]}
         b = json.dumps(data, ensure_ascii=False).encode()
         self.send_response(200); self.send_header("content-type", "application/json; charset=utf-8"); self.send_header("content-length", str(len(b))); self.end_headers(); self.wfile.write(b)
     def log_message(self, *a): pass
