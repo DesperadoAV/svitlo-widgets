@@ -108,16 +108,6 @@ final class Data {
             return c.add.length + c.rem.length > 0 ? c : null;
         } catch (Exception e) { return null; }
     }
-    /** «✏️ змінено о 14:20: + 18:00–20:00 · − 10:00–12:00» — додане червоним, скасоване зеленим. */
-    CharSequence chgText(Chg c, long nowMs) {
-        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder("✏️ змінено");
-        if (c.at > 0) b.append(kyivDay(c.at) == kyivDay(nowMs) ? " о " : " " + ddmm(c.at) + " о ").append(hm(c.at));
-        b.append(": ");
-        if (c.add.length > 0) part(b, "+ " + list(c.add), 0xFFFF6B6B);
-        if (c.add.length > 0 && c.rem.length > 0) b.append(" · ");
-        if (c.rem.length > 0) part(b, "− " + list(c.rem), 0xFF3DDC84);
-        return b;
-    }
     private static void part(android.text.SpannableStringBuilder b, String t, int color) {
         int s = b.length(); b.append(t);
         b.setSpan(new android.text.style.ForegroundColorSpan(color), s, b.length(), 0);

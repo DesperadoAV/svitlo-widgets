@@ -334,14 +334,10 @@ function opsSoon(q, S, now) {                           // у «💡 Стан»:
   if (nx) out.push(`🔴 ${esc(nx[2])}: ${span(nx[4])}${nx[3] ? ` (${S.d1.slice(0, 5)})` : ""}`);
   return out;
 }
-// ✏️ зміни графіка: «🟥 додали …», «🟩 скасували …» (у Telegram кольоровим може бути лише значок)
-const chgParts = c => [c.add.length ? "🟥 додали " + spans(c.add) : "", c.rem.length ? "🟩 скасували " + spans(c.rem) : ""].filter(Boolean);
-const whenCh = (at, S) => !at ? "" : (fmtDate(at) === fmtDate(S.now) ? "" : fmtDate(at).slice(0, 5) + " ") + "о " + fmtTime(at);
 function schedView(S, mine, d) {
   const nowMin = d ? -1 : Math.floor((S.now - kyivMidnight(S)) / 60000);
   const qs = mine.map(n => qOf(S, n)).filter(Boolean);
-  let text = `📅 <b>Графік на ${dayTitle(S, d)}</b>\n\n` + qs.map(q => { const c = q.chg && q.chg[d];
-    return `🏢 <b>Черга ${esc(q.name)}</b>` + (c ? `  <i>✏️ змінено ${whenCh(c.at, S)}</i>` : "") + "\n" + ivLines(d ? q.tomorrow : q.today, nowMin) + opsLines(q, d, nowMin) + (c ? "\n  " + chgParts(c).join(" · ") : ""); }).join("\n\n");
+  let text = `📅 <b>Графік на ${dayTitle(S, d)}</b>\n\n` + qs.map(q => `🏢 <b>Черга ${esc(q.name)}</b>\n` + ivLines(d ? q.tomorrow : q.today, nowMin) + opsLines(q, d, nowMin)).join("\n\n");
   if (d && qs.every(q => q.tomorrow === null)) text += "\n\n<i>Графік на завтра зазвичай з'являється ввечері. Щойно буде — бот надішле його (🔔 Сповіщення → 📅).</i>";
   return { text, reply_markup: { inline_keyboard: [
     [{ text: (d ? "" : "✅ ") + "Сьогодні", callback_data: "g:0" }, { text: (d ? "✅ " : "") + "Завтра", callback_data: "g:1" }],
