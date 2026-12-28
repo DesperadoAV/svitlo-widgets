@@ -203,7 +203,6 @@ public class CompareActivity extends Activity {
         for (Data.Q q : qs) { Data.Op[] l = dayOps(d, q, day); if (l.length == 0) continue; String k = Data.opsList(l, true); if (!og.containsKey(k)) og.put(k, new ArrayList<String>()); og.get(k).add(q.name); }
         for (java.util.Map.Entry<String, List<String>> e : og.entrySet())
             Ui.text(this, out, e.getKey() + (qs.size() > 1 ? " — " + (e.getValue().size() == qs.size() ? "усі " + (sel.isEmpty() ? "" : "вибрані ") + "черги" : join(e.getValue())) : ""), 14, Data.RED, true).setPadding(Ui.dp(this, 4), Ui.dp(this, 8), 0, 0);
-        if (!og.isEmpty()) Ui.text(this, out, "(можливо, не в усіх будинках черги)", 12, Ui.HINT, false).setPadding(Ui.dp(this, 4), 0, 0, 0);
 
         // відрізки дня, де в кожній черзі стан той самий (точно до хвилини)
         int segs = 0, allOff = 0;
