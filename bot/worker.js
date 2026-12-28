@@ -325,14 +325,13 @@ function ivLines(l, nowMin) {
 // 🔴 роботи поза графіком: «🔴 04:20 – 06:20 · оперативні перемикання» — окремими рядками під відключеннями
 const opsD = (q, d) => q.ops ? q.ops[d] : [];
 const opsBy = l => [...new Set(l.map(x => x[2]))].map(t => [t, l.filter(x => x[2] === t)]);
-const OPS_NOTE = "<i>(можливо, не в усіх будинках черги)</i>";
-const opsLines = (q, d, nowMin = -1) => opsD(q, d).map(x => `\n  └ 🔴 ${span(x)} · ${esc(x[2])}` + (nowMin >= x[0] && nowMin < x[1] ? "  ◀️ зараз" : "")).join("") + (opsD(q, d).length ? "\n  " + OPS_NOTE : "");
+const opsLines = (q, d, nowMin = -1) => opsD(q, d).map(x => `\n  └ 🔴 ${span(x)} · ${esc(x[2])}` + (nowMin >= x[0] && nowMin < x[1] ? "  ◀️ зараз" : "")).join("");
 function opsNowOf(q, S, now) { const m = (now - kyivMidnight(S)) / 60000; return opsD(q, 0).find(x => x[0] <= m && m < x[1]) || opsD(q, 1).find(x => 1440 + x[0] <= m && m < 1440 + x[1]) || null; }
 function opsSoon(q, S, now) {                           // у «💡 Стан»: що триває зараз і найближче попереду
   const m = (now - kyivMidnight(S)) / 60000, all = [0, 1].flatMap(d => opsD(q, d).map(x => [d * 1440 + x[0], d * 1440 + x[1], x[2], d, x])).sort((a, b) => a[0] - b[0]);
   const cur = all.find(x => x[0] <= m && m < x[1]), nx = all.find(x => x[0] > m), out = [];
-  if (cur) out.push(`🔴 зараз ${esc(cur[2])} — до ${hm(cur[4][1])} ${OPS_NOTE}`);
-  if (nx) out.push(`🔴 ${esc(nx[2])}: ${span(nx[4])}${nx[3] ? ` (${S.d1.slice(0, 5)})` : ""}` + (cur ? "" : " " + OPS_NOTE));
+  if (cur) out.push(`🔴 зараз ${esc(cur[2])} — до ${hm(cur[4][1])}`);
+  if (nx) out.push(`🔴 ${esc(nx[2])}: ${span(nx[4])}${nx[3] ? ` (${S.d1.slice(0, 5)})` : ""}`);
   return out;
 }
 // ✏️ зміни графіка: «🟥 додали …», «🟩 скасували …» (у Telegram кольоровим може бути лише значок)
@@ -364,8 +363,7 @@ function cmpText(S, sel, d) {
   const qs = sel.map(n => qOf(S, n)).filter(Boolean), L = {};
   for (const q of qs) L[q.name] = d ? q.tomorrow : q.today;
   const head = `🗓 <b>Перетини на ${dayTitle(S, d)}</b>\n\n📝 <b>Відключення:</b>\n` + qs.map(q => `🏢 <b>Черга ${esc(q.name)}:</b>\n` +
-    (L[q.name] === null ? "  └ ❔ графіка ще немає" : L[q.name].length ? L[q.name].map(x => "  └ " + span(x)).join("\n") : "  └ 🟡 світло є") + opsD(q, d).map(x => `\n  └ 🔴 ${span(x)} · ${esc(x[2])}`).join("")).join("\n") +
-    (qs.some(q => opsD(q, d).length) ? "\n<i>🔴 — можливо, не в усіх будинках черги</i>" : "");
+    (L[q.name] === null ? "  └ ❔ графіка ще немає" : L[q.name].length ? L[q.name].map(x => "  └ " + span(x)).join("\n") : "  └ 🟡 світло є") + opsD(q, d).map(x => `\n  └ 🔴 ${span(x)} · ${esc(x[2])}`).join("")).join("\n");
   const known = qs.filter(q => L[q.name] !== null);
   if (!known.length) return head + "\n\nГрафіка на цей день ще немає.";
   // відрізки дня, де в кожній черзі стан той самий (точно до хвилини)
@@ -649,8 +647,8 @@ async function schedEvents(env, S) {
 }
 const fromKey = k => k ? k.split(",").map(x => x.split("-").map(Number)) : [];
 function wasLines(was, now) {                           // що змінилось порівняно з тим, що люди вже бачили
-  const c = ivDiff(fromKey(was), now || []), l = chgParts({ add: c.add, rem: c.rem }).map(x => x.replace(/^(🟥 додали|🟩 скасували) /, "$1: "));
-  return l.length ? "\n  " + l.join("\n  ") : `\n  <i>було: ${was === "" ? "без відключень" : spans(fromKey(was))}</i>`;
+  const c = ivDiff(fromKey(was), now || []);          // додане вже є серед годин вище — окремо пишемо лише скасоване (власник, 28.12)
+  return c.rem.length ? "\n  🟩 скасували: " + spans(c.rem) : c.add.length ? "" : `\n  <i>було: ${was === "" ? "без відключень" : spans(fromKey(was))}</i>`;
 }
 function schedMsg(S, evs) {                             // одне повідомлення на людину — про всі її черги разом
   const idx = n => names(S).indexOf(n), out = [];
