@@ -52,15 +52,15 @@ mainHits=0; await tick(); chk("ні підписок, ні карток, ні Fi
 // меню сповіщень
 let L=await msg(1001,"/notify"); const menu=L.find(x=>x.m==="sendMessage" && x.b.reply_markup && x.b.reply_markup.inline_keyboard);
 chk("перше повідомлення людини — привітання з кнопками меню внизу екрана", L[0] && L[0].m==="sendMessage" && L[0].b.reply_markup.keyboard && L[0].b.reply_markup.is_persistent && JSON.stringify(L[0].b.reply_markup.keyboard).includes("🔔 Сповіщення"), L.map(x=>x.m).join(","));
-chk("/notify — меню з чергами, попередженням за 10 хв і графіком", menu && menu.b.reply_markup.inline_keyboard.flat().some(k=>k.callback_data==="nq:3.2") && menu.b.reply_markup.inline_keyboard.flat().some(k=>k.callback_data==="nw") && menu.b.reply_markup.inline_keyboard.flat().some(k=>k.callback_data==="ns" && k.text.startsWith("✅")), menu && JSON.stringify(menu.b.reply_markup).slice(0,200));
+chk("/notify, черг ще не обрано — спершу вибір черг для сповіщень", menu && menu.b.text.includes("Черги для сповіщень") && menu.b.reply_markup.inline_keyboard.flat().some(k=>k.callback_data==="nq:3.2") && menu.b.reply_markup.inline_keyboard.flat().some(k=>k.callback_data==="n"), menu && JSON.stringify(menu.b.reply_markup).slice(0,200));
 L=await press(1001,"nq:3.2");
 chk("натиснув «3.2» — підписався; меню оновилось з ✅, коротке підтвердження", subs(1001)==="3.2" && L.some(x=>x.m==="answerCallbackQuery" && /3\.2.*увімкнено/.test(x.b.text)) && L.some(x=>x.m==="editMessageText" && JSON.stringify(x.b.reply_markup).includes("✅ 3.2")));
 await press(1002,"nq:3.2"); await press(1002,"nq:6.1"); L=await press(1002,"nw");
 chk("інший користувач: 3.2 і 6.1, попередження за 10 хв вимкнув", subs(1002)==="3.2,6.1" && sqlite.prepare("SELECT warn FROM notif WHERE chat_id=1002").get().warn===0 && L.some(x=>x.m==="answerCallbackQuery" && /вимкнено/.test(x.b.text)));
 await press(1003,"nq:4.1"); L=await press(1003,"nq:4.1"); chk("повторне натискання — відписка", subs(1003)==="" && L.some(x=>x.m==="answerCallbackQuery" && /вимкнено/.test(x.b.text)));
-L=await press(1001,"nd"); chk("«Готово» — підсумок замість меню", L.some(x=>x.m==="editMessageText" && x.b.text.includes("черга 3.2")));
-later(0.05); L=await msg(1004,"🔔 Сповіщення"); chk("кнопка «🔔 Сповіщення» внизу — меню сповіщень", L.some(x=>x.m==="sendMessage" && x.b.text.includes("Сповіщення про світло") && x.b.reply_markup.inline_keyboard));
-L=await press(1004,"n"); chk("кнопка «🔔» на старих повідомленнях — меню в тому самому повідомленні", L.some(x=>x.m==="editMessageText" && x.b.text.includes("Сповіщення про світло")));
+L=await press(1001,"n"); chk("«Готово» — про які черги пишемо і три перемикачі, усі ✅", L.some(x=>x.m==="editMessageText" && x.b.text.includes("<b>3.2</b>") && x.b.reply_markup.inline_keyboard.flat().filter(k=>/^nt:/.test(k.callback_data) && k.text.startsWith("✅")).length===3));
+later(0.05); L=await msg(1004,"🔔 Сповіщення"); chk("кнопка «🔔 Сповіщення» внизу, черг не обрано — вибір черг", L.some(x=>x.m==="sendMessage" && x.b.text.includes("Черги для сповіщень") && x.b.reply_markup.inline_keyboard));
+L=await press(1004,"n"); chk("…«Готово» без жодної черги — підказка, вибір лишається", L.some(x=>x.m==="answerCallbackQuery" && x.b.show_alert) && L.some(x=>x.m==="editMessageText" && x.b.text.includes("Черги для сповіщень")));
 
 // перший запуск: запам'ятовує стан; 3.2 — відключення о 15:40, зараз 15:30 → попередження
 penv.FCM_SA=SA;
@@ -116,7 +116,7 @@ let t=await (await B("/")).text(); chk("головна сторінка: кіл�
 t=await (await B("/setup")).text(); chk("/setup перевіряє Firebase", t.includes("📲 Firebase: ✅ (проєкт svitlo-test)"), t.replace(/\n/g," | "));
 const n0=tgl.length; await B("/setup"); chk("/setup удруге за хвилину — готова відповідь, Telegram не смикаємо", tgl.length===n0, tgl.length-n0);
 later(2); penv.FCM_SA='{"bad":1}'; t=await (await B("/setup")).text(); chk("…неправильний ключ — зрозуміла помилка", /Firebase: ❌ .*не той файл/.test(t));
-const cmds=tgl.filter(x=>x.m==="setMyCommands").pop(); chk("команди бота: start, status, schedule, compare, notify, queues, help; вебхук приймає кнопки", cmds && cmds.b.commands.map(c=>c.command).join(",")==="start,status,schedule,compare,notify,queues,help" && tgl.filter(x=>x.m==="setWebhook").pop().b.allowed_updates.includes("callback_query"), cmds && cmds.b.commands.map(c=>c.command).join(","));
+const cmds=tgl.filter(x=>x.m==="setMyCommands").pop(); chk("команди бота: start, status, compare, map, notify, queues, help; вебхук приймає кнопки", cmds && cmds.b.commands.map(c=>c.command).join(",")==="start,status,compare,map,notify,queues,help" && tgl.filter(x=>x.m==="setWebhook").pop().b.allowed_updates.includes("callback_query"), cmds && cmds.b.commands.map(c=>c.command).join(","));
 
 // 📅 графік з'явився / змінився — для тих, хто підписаний на черги і не вимкнув «📅»
 penv.FCM_SA=SA;
@@ -125,7 +125,7 @@ NOW=Date.parse("2026-11-18T19:00:00+02:00");
 let sch=[]; for(let i=0;i<3;i++){ const r=await tick(); sch.push(...r.tg.filter(x=>/графік/.test(x.b.text)), ...r.fcm.filter(x=>x.m.topic&&x.m.topic.startsWith("s_"))); later(1); }
 chk("новий день — без зайвих сповіщень про графік", sch.length===0, sch.map(x=>x.b?x.b.text:x.m.topic).join(" / "));
 await press(2001,"nq:3.2"); await press(2001,"nq:6.1"); await press(2002,"nq:3.2"); L=await press(2002,"ns"); await press(2003,"nq:6.1");
-chk("«📅 Графік на завтра і зміни» — вимкнув (кнопка ▫️)", sqlite.prepare("SELECT v FROM pref WHERE chat_id=2002 AND k='s'").get().v==="0" && L.some(x=>x.m==="answerCallbackQuery" && /не буду/.test(x.b.text)) && L.some(x=>x.m==="editMessageText" && JSON.stringify(x.b.reply_markup).includes("▫️ 📅")));
+chk("«📅 Графік на завтра і зміни» — вимкнув (кнопка ▫️)", sqlite.prepare("SELECT v FROM pref WHERE chat_id=2002 AND k='s'").get().v==="0" && L.some(x=>x.m==="answerCallbackQuery" && /Графік.*вимкнено/.test(x.b.text)) && L.some(x=>x.m==="editMessageText" && JSON.stringify(x.b.reply_markup).includes("▫️ 📅")));
 Q("3.2").tomorrow=[["08:00","12:00"],["18:00","22:00"]]; Q("6.1").tomorrow=[];
 const run=async n=>{ const all={tg:[],fcm:[]}; for(let i=0;i<n;i++){ const r=await tick(); all.tg.push(...r.tg); all.fcm.push(...r.fcm); later(1); } return all; };
 T=await run(2); chk("графік щойно вносять — ще чекаємо (раптом зміниться)", !T.tg.some(x=>/графік/.test(x.b.text)) && !T.fcm.length);

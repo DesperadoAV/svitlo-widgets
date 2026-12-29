@@ -2,11 +2,11 @@
 // 💡 Світло В Славутичі — бот для мешканців і дані для застосунку на телефоні.
 //
 //  • Telegram: усе на кнопках. Спершу людина обирає свої черги (одну чи кілька), далі — кнопки внизу екрана:
-//      💡 Стан      — чи є зараз світло у своїх чергах, з якого часу, коли наступне відключення;
-//      📅 Графік    — на сьогодні й завтра, кожен проміжок окремим рядком;
-//      🗓 Перетини  — порівняти кілька черг (як в адмін-боті): коли де є світло, а де немає;
-//      🔔 Сповіщення — світло зникло / з'явилось, ⏰ за 10 хв до відключення, 📅 з'явився чи змінився графік;
-//      ⚙️ Мої черги  — які черги показувати.
+//      💡 Світло     — стан і графік своїх черг разом; під ним — «Інші черги» й «⭐ Мої черги»;
+//      🗓 Перетини   — коли світло є в усіх вибраних чергах; докладно — де є, а де немає;
+//      🗺 Мапа       — мапа міста й сайт;
+//      🔔 Сповіщення — світло зникло / з'явилось, ⏰ за 10 хв до відключення, 📅 з'явився чи змінився графік.
+//    «Мої черги» обирають один раз: діють у «Світло», «Перетини» й «Сповіщення» (для двох останніх можна обрати й інші).
 //    Нічого не закріплює.
 //  • /status.json — дані для застосунку «Світло В Славутичі» (віджет на робочий стіл Android).
 //  • Firebase — ті самі сповіщення в застосунок: теми q_<черга> (зникло/з'явилось), w_<черга> (за 10 хв), s_<черга> (графік).
@@ -61,7 +61,7 @@ async function init(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS myq (chat_id INTEGER, queue TEXT, PRIMARY KEY (chat_id, queue))"),           // які черги показувати
     env.DB.prepare("CREATE TABLE IF NOT EXISTS subs (chat_id INTEGER, queue TEXT, PRIMARY KEY (chat_id, queue))"),          // сповіщення: на які черги
     env.DB.prepare("CREATE TABLE IF NOT EXISTS notif (chat_id INTEGER PRIMARY KEY, warn INTEGER DEFAULT 1)"),               // попередження за 10 хв: 1 так, 0 ні
-    env.DB.prepare("CREATE TABLE IF NOT EXISTS pref (chat_id INTEGER, k TEXT, v TEXT, PRIMARY KEY (chat_id, k))"),          // s — про графік (0 — ні), x — черги для перетинів, ui — версія меню
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS pref (chat_id INTEGER, k TEXT, v TEXT, PRIMARY KEY (chat_id, k))"),          // e — зникло/з'явилось і s — про графік (0 — ні), n — черги для сповіщень (m — мої, o — окремі), x — черги для перетинів, ui — версія меню
     env.DB.prepare("CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id INTEGER, text TEXT, at INTEGER, claim INTEGER DEFAULT 0, tries INTEGER DEFAULT 0)"),   // черга сповіщень
     env.DB.prepare("CREATE TABLE IF NOT EXISTS wpush (id INTEGER PRIMARY KEY AUTOINCREMENT, ep TEXT UNIQUE, p256dh TEXT, auth TEXT, queues TEXT, warn INTEGER DEFAULT 1, sched INTEGER DEFAULT 1, at INTEGER)"),   // браузери: черги «,3.2,6.1,»
     env.DB.prepare("CREATE TABLE IF NOT EXISTS wpout (id INTEGER PRIMARY KEY AUTOINCREMENT, sid INTEGER, payload TEXT, at INTEGER, claim INTEGER DEFAULT 0, tries INTEGER DEFAULT 0)"),
@@ -246,15 +246,16 @@ const inOrder = (S, l) => names(S).filter(n => l.includes(n));          // ли�
 const qOf = (S, n) => S.queues.find(q => q.name === n);
 
 // Кнопки внизу екрана (завжди під рукою, навіть коли прийшло сповіщення)
-const MENU = { keyboard: [[{ text: "💡 Стан" }, { text: "📅 Графік" }, { text: "🗓 Перетини" }], [{ text: "🔔 Сповіщення" }, { text: "⚙️ Мої черги" }]],
+const MENU = { keyboard: [[{ text: "💡 Світло" }, { text: "🗓 Перетини" }], [{ text: "🗺 Мапа" }, { text: "🔔 Сповіщення" }]],
   resize_keyboard: true, is_persistent: true, input_field_placeholder: "Кнопки меню — нижче 👇" };
+const UI = "3";                                         // версія меню: у кого старіша — один раз надсилаємо нові кнопки
 const WELCOME = "💡 <b>Світло В Славутичі</b>\n\nПокажу, чи є світло у вашій черзі, графік відключень і перетини черг. 🔔 Сповіщення прийдуть, щойно світло зникне чи з'явиться, і коли з'явиться графік на завтра.\n\nМеню — кнопки внизу екрана 👇";
+const NEWMENU = "🔄 <b>Меню стало простішим</b>\n\n💡 <b>Світло</b> — стан і графік разом.\n🗺 <b>Мапа</b> — тепер теж унизу екрана.\n⭐ <b>Мої черги</b> — кнопка під «Світло».\n\nВаші черги й сповіщення лишилися, як були.";
 const HELP = "💡 <b>Світло В Славутичі</b>\n\nКнопки внизу екрана:\n\n" +
-  "💡 <b>Стан</b> — чи є зараз світло у ваших чергах, з якого часу і коли наступне відключення.\n\n" +
-  "📅 <b>Графік</b> — відключення на сьогодні й завтра.\n\n" +
-  "🗓 <b>Перетини</b> — порівняти кілька черг: коли де є світло, а де немає.\n\n" +
+  "💡 <b>Світло</b> — чи є зараз світло у ваших чергах, з якого часу, коли наступне відключення і графік на сьогодні й завтра. Під ним — «Інші черги» і «⭐ Мої черги» (які показувати).\n\n" +
+  "🗓 <b>Перетини</b> — порівняти кілька черг: коли світло є всюди, а докладно — де є, а де немає.\n\n" +
+  "🗺 <b>Мапа</b> — де в місті є світло і яка черга у вашого будинку; там же — сайт.\n\n" +
   "🔔 <b>Сповіщення</b> — світло зникло чи з'явилось, ⏰ за 10 хв до відключення, 📅 з'явився чи змінився графік.\n\n" +
-  "⚙️ <b>Мої черги</b> — які черги показувати.\n\n" +
   "Стан визначають пристрої в будинках кожної черги — це факт, а не графік.\nКнопки зникли? Надішліть /start.";
 
 // ------------------------- мої черги й налаштування -------------------------
@@ -274,18 +275,37 @@ async function toggle(env, tbl, chat, q) {               // була — при�
 }
 const notifOpts = async (env, chat) => {
   const w = await env.DB.prepare("SELECT warn FROM notif WHERE chat_id=?").bind(chat).first();
-  return { warn: !w || w.warn !== 0, sched: (await prefGet(env, chat, "s")) !== "0" };
+  return { e: (await prefGet(env, chat, "e")) !== "0", w: !w || w.warn !== 0, s: (await prefGet(env, chat, "s")) !== "0" };
 };
+const notifSet = async (env, chat, o) => {
+  await env.DB.prepare("INSERT INTO notif(chat_id,warn) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET warn=excluded.warn").bind(chat, o.w ? 1 : 0).run();
+  await prefSet(env, chat, "e", o.e ? 1 : 0); await prefSet(env, chat, "s", o.s ? 1 : 0);
+};
+const prefDel = (env, chat, k) => env.DB.prepare("DELETE FROM pref WHERE chat_id=? AND k=?").bind(chat, k).run();
+const same = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+// сповіщення йдуть про «Мої черги» (true) чи про окремо вибрані; хто ще не міняв — видно з самих черг
+async function follows(env, chat, mine, subs) { const v = await prefGet(env, chat, "n"); return v ? v === "m" : !subs.length || same(subs, mine); }
+async function subsAsMine(env, chat) {
+  await env.DB.batch([env.DB.prepare("DELETE FROM subs WHERE chat_id=?").bind(chat), env.DB.prepare("INSERT INTO subs(chat_id,queue) SELECT chat_id, queue FROM myq WHERE chat_id=?").bind(chat)]);
+  await prefSet(env, chat, "n", "m");
+}
+// немає жодної черги для сповіщень = сповіщення вимкнено; усі три види тоді знову «так», щоб наступне ввімкнення не було порожнім
+async function subsOff(env, chat) {
+  await env.DB.prepare("DELETE FROM subs WHERE chat_id=?").bind(chat).run();
+  await notifSet(env, chat, { e: 1, w: 1, s: 1 }); await prefDel(env, chat, "n");
+}
 function grid(S, sel, pre) {                            // черги кнопками по 3 в ряд: ✅ — обрано
   const qs = names(S), rows = [];
   for (let i = 0; i < qs.length; i += 3) rows.push(qs.slice(i, i + 3).map(n => ({ text: (sel.includes(n) ? "✅ " : "▫️ ") + n, callback_data: pre + n })));
   return rows;
 }
 
-// ⚙️ Мої черги (і перший вибір)
-function queuesView(S, mine) {
+// ⭐ Мої черги (і перший вибір)
+async function queuesView(env, chat, S, mine) {
+  const subs = inOrder(S, await rowsQ(env, "subs", chat)), own = subs.length && !await follows(env, chat, mine, subs);
   const text = mine.length
-    ? "⚙️ <b>Мої черги</b>\n\nПозначте черги, які показувати, — можна кілька (наприклад, дім і робота).\n\nЗараз: " + mine.join(", ")
+    ? "⭐ <b>Мої черги</b>\n\nПозначте черги — можна кілька (наприклад, дім і робота). Вони діють у «Світло», «Перетини» й «Сповіщення».\n\nЗараз: " + mine.join(", ") +
+      (own ? "\nСповіщення — про інші черги: " + subs.join(", ") : "")
     : "👋 <b>Оберіть свою чергу</b>\n\nМожна кілька — наприклад, дім і робота. Номер черги видно на мапі 🗺.\nПозначте черги й натисніть «Готово».";
   const kb = grid(S, mine, "qq:");
   kb.push([{ text: "✅ Готово", callback_data: "qd" }]);
@@ -293,82 +313,101 @@ function queuesView(S, mine) {
   return { text, reply_markup: { inline_keyboard: kb } };
 }
 
-// 💡 Стан моїх черг: кожна черга — окремим блоком, дані одні під одними
-function statusView(S, mine, offer) {
-  const now = S.now, parts = [];
-  for (const n of mine) {
-    const q = qOf(S, n); if (!q) continue;
-    const icon = q.state === 1 ? "🟢" : q.state === 0 ? "🔴" : "⚪️";
-    const st = q.state === 1 ? "світло є" : q.state === 0 ? "світла немає" : "немає даних";
-    const l = [`${icon} <b>Черга ${esc(q.name)} — ${st}</b>`];
-    if (q.state >= 0 && q.since) l.push(`🕓 з ${at(q.since, S)} · ${dur(now - q.since)}`);
-    const cur = inOutage(q, S, now), nx = nextOutage(q, S, now);
-    if (cur) l.push(`⏳ за графіком відключення до ${till(cur, S)}`);
-    l.push(...opsSoon(q, S, now));
-    if (nx) l.push((cur ? "⏭ далі за графіком:" : `⏭ відключення через ${dur(nx.start - now)}:`) + `\n    ⚫ ${range(nx.start, nx.end, S)}`);
-    else if (!cur) l.push(q.today === null ? "🗓 графіка ще немає" : q.tomorrow === null ? "✅ сьогодні відключень більше немає" : "✅ до кінця завтра відключень немає");
-    parts.push(l.join("\n    "));
-  }
-  const text = `💡 <b>Мої черги</b> · дані на ${fmtTime(now)}\n\n` + parts.join("\n\n");
-  const kb = [[{ text: "🔄 Оновити", callback_data: "st" }, { text: "📅 Графік", callback_data: "g:0" }]];
-  if (offer) kb.unshift([{ text: "🔔 Увімкнути сповіщення для " + (mine.length > 1 ? "цих черг" : "черги " + mine[0]), callback_data: "na" }]);
-  kb.push([{ text: "🗺 Мапа черг", url: S.map }, { text: "🌐 Сайт", url: S.site }]);
-  return { text, reply_markup: { inline_keyboard: kb } };
+// 💡 Світло: стан і графік черг разом, кожна черга — окремим блоком
+function dayLines(q, d) {
+  const l = d ? q.tomorrow : q.today;
+  return `📅 <b>${d ? "Завтра" : "Сьогодні"}</b>` + (l === null ? ": графіка ще немає" : l.length ? `, без світла ${hours(total(l))}:\n${spans(l)}` : ": відключень немає") +
+    opsD(q, d).map(x => `\n🔴 ${spans([x])} · ${esc(x[2])}`).join("");
 }
+function lightText(S, list, title) {
+  const now = S.now, qs = list.map(n => qOf(S, n)).filter(Boolean);
+  let text = `💡 <b>${title}</b> · ${S.d0.slice(0, 5)} (${dayName(S.d0)}), дані на ${fmtTime(now)}`;
+  for (const q of qs) {
+    const l = [`${q.state === 1 ? "🟢" : q.state === 0 ? "🔴" : "⚪️"} <b>Черга ${esc(q.name)} — ${q.state === 1 ? "світло є" : q.state === 0 ? "світла немає" : "немає даних"}</b>`];
+    if (q.state >= 0 && q.since) l.push(`🕓 з ${at(q.since, S)} · ${dur(now - q.since)}`);
+    const cur = inOutage(q, S, now), nx = nextOutage(q, S, now), op = opsNowOf(q, S, now);
+    if (cur) l.push(`⏳ за графіком відключення до ${till(cur, S)}`);
+    else if (nx) l.push(`⏭ відключення через ${dur(nx.start - now)}`);
+    if (op) l.push(`🔴 зараз ${esc(op[2])} — до ${hm(op[1])}`);
+    l.push(dayLines(q, 0), dayLines(q, 1));
+    const t = "\n\n" + l.join("\n");
+    if (text.length + t.length > 3800) { text += "\n\n…"; break; }   // межа Telegram — 4096 символів
+    text += t;
+  }
+  if (qs.length && qs.every(q => q.tomorrow === null)) text += "\n\n<i>Графік на завтра зазвичай з'являється ввечері. Щойно буде — бот надішле його, якщо ввімкнено 🔔 Сповіщення.</i>";
+  return text;
+}
+function lightView(S, mine, offer) {
+  const kb = [[{ text: "🔄 Оновити", callback_data: "st" }], [{ text: "⭐ Мої черги: " + mine.join(", "), callback_data: "q" }]];
+  if (mine.length < S.queues.length) kb[0].push({ text: "Інші черги", callback_data: "o" });
+  if (offer) kb.unshift([{ text: "🔔 Увімкнути сповіщення для " + (mine.length > 1 ? "цих черг" : "черги " + mine[0]), callback_data: "na" }]);
+  return { text: lightText(S, mine, "Світло"), reply_markup: { inline_keyboard: kb } };
+}
+const othersView = (S, mine) => ({ text: lightText(S, names(S).filter(n => !mine.includes(n)), "Інші черги"),
+  reply_markup: { inline_keyboard: [[{ text: "🔄 Оновити", callback_data: "o" }, { text: "◀️ Мої черги", callback_data: "st" }]] } });
 
-// 📅 Графік моїх черг на сьогодні (d=0) чи завтра (d=1): кожен проміжок — окремим рядком
-function ivLines(l, nowMin) {
+// 🗺 Мапа і сайт
+const mapView = S => ({ text: "🗺 <b>Мапа світла в місті</b>\n\nВидно, де зараз є світло, а де немає.\n\nНе знаєте своєї черги? Знайдіть на мапі свій будинок — там є номер черги.",
+  reply_markup: { inline_keyboard: [[{ text: "🗺 Відкрити мапу", url: S.map }], [{ text: "🌐 Сайт", url: S.site }, { text: "⭐ Мої черги", callback_data: "q" }]] } });
+
+// графік для сповіщення: кожен проміжок — окремим рядком
+function ivLines(l) {
   if (l === null) return "  └ ❔ графіка ще немає";
   if (!l.length) return "  └ 💡 відключень немає";
-  return l.map(x => `  └ ⚫ ${span(x)}` + (nowMin >= x[0] && nowMin < x[1] ? "  ◀️ зараз" : "")).join("\n") + `\n  <i>без світла ${hours(total(l))}</i>`;
+  return l.map(x => `  └ ⚫ ${span(x)}`).join("\n") + `\n  <i>без світла ${hours(total(l))}</i>`;
 }
 // 🔴 роботи поза графіком: «🔴 04:20 – 06:20 · оперативні перемикання» — окремими рядками під відключеннями
 const opsD = (q, d) => q.ops ? q.ops[d] : [];
 const opsBy = l => [...new Set(l.map(x => x[2]))].map(t => [t, l.filter(x => x[2] === t)]);
-const opsLines = (q, d, nowMin = -1) => opsD(q, d).map(x => `\n  └ 🔴 ${span(x)} · ${esc(x[2])}` + (nowMin >= x[0] && nowMin < x[1] ? "  ◀️ зараз" : "")).join("");
+const opsLines = (q, d) => opsD(q, d).map(x => `\n  └ 🔴 ${span(x)} · ${esc(x[2])}`).join("");
 function opsNowOf(q, S, now) { const m = (now - kyivMidnight(S)) / 60000; return opsD(q, 0).find(x => x[0] <= m && m < x[1]) || opsD(q, 1).find(x => 1440 + x[0] <= m && m < 1440 + x[1]) || null; }
-function opsSoon(q, S, now) {                           // у «💡 Стан»: що триває зараз і найближче попереду
-  const m = (now - kyivMidnight(S)) / 60000, all = [0, 1].flatMap(d => opsD(q, d).map(x => [d * 1440 + x[0], d * 1440 + x[1], x[2], d, x])).sort((a, b) => a[0] - b[0]);
-  const cur = all.find(x => x[0] <= m && m < x[1]), nx = all.find(x => x[0] > m), out = [];
-  if (cur) out.push(`🔴 зараз ${esc(cur[2])} — до ${hm(cur[4][1])}`);
-  if (nx) out.push(`🔴 ${esc(nx[2])}: ${span(nx[4])}${nx[3] ? ` (${S.d1.slice(0, 5)})` : ""}`);
-  return out;
-}
-function schedView(S, mine, d) {
-  const nowMin = d ? -1 : Math.floor((S.now - kyivMidnight(S)) / 60000);
-  const qs = mine.map(n => qOf(S, n)).filter(Boolean);
-  let text = `📅 <b>Графік на ${dayTitle(S, d)}</b>\n\n` + qs.map(q => `🏢 <b>Черга ${esc(q.name)}</b>\n` + ivLines(d ? q.tomorrow : q.today, nowMin) + opsLines(q, d, nowMin)).join("\n\n");
-  if (d && qs.every(q => q.tomorrow === null)) text += "\n\n<i>Графік на завтра зазвичай з'являється ввечері. Щойно буде — бот надішле його (🔔 Сповіщення → 📅).</i>";
-  return { text, reply_markup: { inline_keyboard: [
-    [{ text: (d ? "" : "✅ ") + "Сьогодні", callback_data: "g:0" }, { text: (d ? "✅ " : "") + "Завтра", callback_data: "g:1" }],
-    [{ text: "🗓 Перетини", callback_data: "x" }, { text: "💡 Стан", callback_data: "st" }]] } };
-}
 
-// 🗓 Перетини (як в адмін-боті): спершу вибір черг (запам'ятовується), потім день
+// 🗓 Перетини: одразу коротко — коли світло є всюди; докладно за день — як в адмін-боті. Черги — мої, доки не обрано інші (pref x)
 async function cmpSel(env, chat, S) {
   const v = await prefGet(env, chat, "x");
   return v === null ? myQueues(env, chat, S) : inOrder(S, v ? v.split(",") : []);
 }
 function cmpMenu(S, sel) {
   const kb = grid(S, sel, "xq:");
-  kb.push([{ text: "✅ На сьогодні", callback_data: "xr:0" }, { text: "✅ На завтра", callback_data: "xr:1" }]);
-  return { text: "🗓 <b>Перетини</b>\n\nОберіть черги, які порівняти, і день — покажу, коли де є світло, а де немає.\n\n" +
+  kb.push([{ text: "✅ Показати", callback_data: "c" }]);
+  return { text: "🗓 <b>Перетини</b>\n\nОберіть черги, які порівняти, — покажу, коли світло є всюди, а де його немає.\n\n" +
     (sel.length ? "Обрано: " + sel.join(", ") : "Нічого не обрано — порівняю всі черги."), reply_markup: { inline_keyboard: kb } };
 }
+// відрізки дня, де в кожній черзі стан той самий (точно до хвилини): sig — «1» там, де відключено
+function segsOf(lists) {
+  const pts = [...new Set([0, 1440, ...lists.flat(2)])].filter(m => m >= 0 && m <= 1440).sort((a, b) => a - b), segs = [];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const sig = lists.map(iv => iv.some(([a, b]) => a <= pts[i] && pts[i] < b) ? "1" : "0").join(""), l = segs[segs.length - 1];
+    if (l && l.sig === sig) l.b = pts[i + 1]; else segs.push({ a: pts[i], b: pts[i + 1], sig });
+  }
+  return segs;
+}
+function cmpShort(S, sel) {
+  const qs = (sel.length ? sel : names(S)).map(n => qOf(S, n)).filter(Boolean), out = [`🗓 <b>Перетини: ${listUa(qs.map(q => esc(q.name)))}</b>`];
+  for (const d of [0, 1]) {
+    const iv = q => d ? q.tomorrow : q.today, known = qs.filter(q => iv(q) !== null), miss = qs.filter(q => iv(q) === null).map(q => esc(q.name));
+    let t = `📅 <b>${d ? "Завтра" : "Сьогодні"}</b>, ${(d ? S.d1 : S.d0).slice(0, 5)}`;
+    if (!known.length) { out.push(t + ": графіка ще немає"); continue; }
+    const ok = segsOf(known.map(iv)).filter(s => !s.sig.includes("1"));
+    t += " — світло є " + (miss.length ? "в " + listUa(known.map(q => esc(q.name))) : qs.length === 2 ? "в обох" : qs.length > 2 ? "всюди" : "") + ":\n";
+    t += ok.length ? ok.map(s => "🟡 " + span([s.a, s.b])).join("\n") : "⚫ такого часу немає";
+    if (miss.length) t += `\n<i>Без графіка: ${miss.join(", ")}</i>`;
+    out.push(t + qs.flatMap(q => opsD(q, d).map(x => `\n🔴 ${esc(q.name)}: ${span(x)} · ${esc(x[2])}`)).join(""));
+  }
+  let text = out.join("\n\n"); if (text.length > 3900) text = text.slice(0, text.lastIndexOf("\n", 3900)) + "\n…";
+  return { text, reply_markup: { inline_keyboard: [
+    [{ text: "📋 Сьогодні докладно", callback_data: "xr:0" }, { text: "📋 Завтра докладно", callback_data: "xr:1" }],
+    [{ text: "✏️ Змінити черги", callback_data: "x" }]] } };
+}
+const cmpStart = (S, sel) => sel.length > 1 ? cmpShort(S, sel) : cmpMenu(S, sel);   // порівнювати є що — одразу відповідь
 function cmpText(S, sel, d) {
   const qs = sel.map(n => qOf(S, n)).filter(Boolean), L = {};
   for (const q of qs) L[q.name] = d ? q.tomorrow : q.today;
   const head = `🗓 <b>Перетини на ${dayTitle(S, d)}</b>\n\n📝 <b>Відключення:</b>\n` + qs.map(q => `🏢 <b>Черга ${esc(q.name)}:</b>\n` +
-    (L[q.name] === null ? "  └ ❔ графіка ще немає" : L[q.name].length ? L[q.name].map(x => "  └ " + span(x)).join("\n") : "  └ 🟡 світло є") + opsD(q, d).map(x => `\n  └ 🔴 ${span(x)} · ${esc(x[2])}`).join("")).join("\n");
+    (L[q.name] === null ? "  └ ❔ графіка ще немає" : L[q.name].length ? L[q.name].map(x => "  └ " + span(x)).join("\n") : "  └ 🟡 світло є") + opsLines(q, d)).join("\n");
   const known = qs.filter(q => L[q.name] !== null);
   if (!known.length) return head + "\n\nГрафіка на цей день ще немає.";
-  // відрізки дня, де в кожній черзі стан той самий (точно до хвилини)
-  const pts = [...new Set([0, 1440, ...known.flatMap(q => L[q.name].flat())])].filter(m => m >= 0 && m <= 1440).sort((a, b) => a - b);
-  const off = (n, m) => L[n].some(([a, b]) => a <= m && m < b), segs = [];
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const sig = known.map(q => off(q.name, pts[i]) ? "1" : "0").join(""), l = segs[segs.length - 1];
-    if (l && l.sig === sig) l.b = pts[i + 1]; else segs.push({ a: pts[i], b: pts[i + 1], sig });
-  }
+  const segs = segsOf(known.map(q => L[q.name]));
   let body = "";
   for (const s of segs) {
     let t = `🕒 <b>${span([s.a, s.b])}</b>\n`;
@@ -385,20 +424,24 @@ function cmpText(S, sel, d) {
 }
 const cmpView = (S, sel, d) => ({ text: cmpText(S, sel.length ? sel : names(S), d), reply_markup: { inline_keyboard: [
   [{ text: (d ? "" : "✅ ") + "Сьогодні", callback_data: "xr:0" }, { text: (d ? "✅ " : "") + "Завтра", callback_data: "xr:1" }],
-  [{ text: "◀️ Змінити черги", callback_data: "x" }]] } });
+  [{ text: "◀️ Коротко", callback_data: "c" }, { text: "✏️ Змінити черги", callback_data: "x" }]] } });
 
-// 🔔 Сповіщення
+// 🔔 Сповіщення: що писати (три перемикачі); про які черги — мої, доки не обрано інші
 async function notifyMenu(env, chat, S) {
-  const subs = inOrder(S, await rowsQ(env, "subs", chat)), o = await notifOpts(env, chat);
-  const what = ["коли світло <b>зникне</b> чи <b>з'явиться</b>"];
-  if (o.warn) what.push("<b>за 10 хв</b> до планового відключення");
-  if (o.sched) what.push("коли з'явиться чи зміниться <b>графік</b>");
-  const kb = grid(S, subs, "nq:");
-  kb.push([{ text: (o.warn ? "✅" : "▫️") + " ⏰ За 10 хв до відключення", callback_data: "nw" }]);
-  kb.push([{ text: (o.sched ? "✅" : "▫️") + " 📅 Графік на завтра і зміни", callback_data: "ns" }]);
-  kb.push([{ text: "Готово", callback_data: "nd" }]);
-  return { text: "🔔 <b>Сповіщення про світло</b>\n\nПозначте черги — бот напише, " + listUa(what) + ".\n\n" +
-    (subs.length ? "Зараз: " + subs.map(n => "черга " + n).join(", ") : "Зараз сповіщень немає."), reply_markup: { inline_keyboard: kb } };
+  const mine = await myQueues(env, chat, S), subs = inOrder(S, await rowsQ(env, "subs", chat)), on = subs.length > 0;
+  if (!on && !mine.length) return notifyPick(env, chat, S);
+  const o = await notifOpts(env, chat), box = k => on && o[k] ? "✅" : "▫️", b = l => "<b>" + listUa(l) + "</b>";
+  const kb = [[{ text: box("e") + " Світло зникло або з'явилось", callback_data: "nt:e" }], [{ text: box("w") + " ⏰ За 10 хв до відключення", callback_data: "nt:w" }],
+    [{ text: box("s") + " 📅 Графік на завтра і зміни", callback_data: "nt:s" }], [{ text: "⚙️ Інші черги для сповіщень", callback_data: "no" }]];
+  if (!on) kb.unshift([{ text: "🔔 Увімкнути всі", callback_data: "na" }]);
+  return { text: "🔔 <b>Сповіщення про світло</b>\n\n" + (!on ? "Зараз сповіщень немає. Увімкніть — писатиму про мої черги: " + b(mine)
+    : (await follows(env, chat, mine, subs) ? "Пишу про мої черги: " : "Пишу про черги: ") + b(subs)) + ".\n\nНатисніть, щоб увімкнути або вимкнути:", reply_markup: { inline_keyboard: kb } };
+}
+async function notifyPick(env, chat, S) {                // rowsQ, не myQueues: поки людина ще позначає, «Мої черги» зі сповіщень не беремо
+  const mine = inOrder(S, await rowsQ(env, "myq", chat)), subs = inOrder(S, await rowsQ(env, "subs", chat)), kb = grid(S, subs, "nq:");
+  if (mine.length && !same(mine, subs)) kb.push([{ text: "⭐ Як мої черги: " + mine.join(", "), callback_data: "nm" }]);
+  kb.push([{ text: "✅ Готово", callback_data: "n" }]);
+  return { text: "⚙️ <b>Черги для сповіщень</b>\n\nПозначте черги, про які писати.\n\n" + (subs.length ? "Зараз: " + subs.join(", ") : "Зараз сповіщень немає."), reply_markup: { inline_keyboard: kb } };
 }
 
 // ------------------------- повідомлення й кнопки -------------------------
@@ -421,18 +464,18 @@ async function onUpdate(env, u) {
   let S; try { S = await snapshot(env); } catch (e) { return say({ text: "⚠️ Зараз немає даних від основного бота. Спробуйте за хвилину." }); }
   const t = m.text.trim(), low = t.toLowerCase(), cmd = (t.match(/^\/(\w+)/) || [])[1] || "";
   const ui = await prefGet(env, chat, "ui");
-  if (ui !== "2") {                                     // уперше з новим меню: старе закріплене повідомлення зі станом — прибрати
-    if (prev && ui !== "1") await tg(env, "unpinAllChatMessages", { chat_id: chat }, true);
-    await prefSet(env, chat, "ui", "2");
+  if (ui !== UI) {                                      // уперше з новим меню; хто був ще до першого меню — прибрати старе закріплене повідомлення зі станом
+    if (prev && !ui) await tg(env, "unpinAllChatMessages", { chat_id: chat }, true);
+    await prefSet(env, chat, "ui", UI);
   }
-  if (cmd === "start" || ui !== "2") await say({ text: WELCOME, reply_markup: MENU });
+  if (cmd === "start" || ui !== UI) await say({ text: ui === "2" && cmd !== "start" ? NEWMENU : WELCOME, reply_markup: MENU });
   if (cmd === "help" || /допом/.test(low)) return say({ text: HELP, reply_markup: MENU });
   if (cmd === "notify" || /сповіщ/.test(low)) return say(await notifyMenu(env, chat, S));
-  if (cmd === "compare" || /перетин/.test(low)) return say(cmpMenu(S, await cmpSel(env, chat, S)));
+  if (cmd === "compare" || /перетин/.test(low)) return say(cmpStart(S, await cmpSel(env, chat, S)));
+  if (cmd === "map" || /мап/.test(low)) return say(mapView(S));
   const mine = await myQueues(env, chat, S);
-  if (cmd === "queues" || /мої черги/.test(low) || !mine.length) return say(queuesView(S, mine));   // спершу — обрати свої черги
-  if (cmd === "schedule" || /графік/.test(low)) return say(schedView(S, mine, /завтра/.test(low) ? 1 : 0));
-  return say(statusView(S, mine));
+  if (cmd === "queues" || /мої черги/.test(low) || !mine.length) return say(await queuesView(env, chat, S, mine));   // спершу — обрати свої черги
+  return say(lightView(S, mine));                       // «💡 Світло», /status, /schedule, старі кнопки «💡 Стан» і «📅 Графік», будь-який інший текст
 }
 
 async function onCallback(env, cq) {
@@ -443,60 +486,81 @@ async function onCallback(env, cq) {
   const edit = v => tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, parse_mode: "HTML", disable_web_page_preview: true, ...v });
   const valid = q => names(S).includes(q);
 
-  // 💡 стан і 📅 графік (r і e: — кнопки зі старих повідомлень)
-  if (d === "st" || d === "r" || d.startsWith("e:") || d.startsWith("g:")) {
+  // 💡 світло (r, e: і g: — кнопки зі старих повідомлень) та інші черги
+  if (d === "st" || d === "o" || d === "r" || d.startsWith("e:") || d.startsWith("g:")) {
     const mine = await myQueues(env, chat, S);
-    if (!mine.length) { await ans(); return edit(queuesView(S, mine)); }
-    const r = await edit(d.startsWith("g:") ? schedView(S, mine, d === "g:1" ? 1 : 0) : statusView(S, mine));
-    return ans(d.startsWith("g:") ? "" : r.ok ? `Оновлено: дані на ${fmtTime(S.now)}` : `Без змін: дані на ${fmtTime(S.now)}`);
+    if (!mine.length) { await ans(); return edit(await queuesView(env, chat, S, mine)); }
+    const r = await edit(d === "o" && mine.length < S.queues.length ? othersView(S, mine) : lightView(S, mine));
+    return ans(`${r.ok ? "Оновлено" : "Без змін"}: дані на ${fmtTime(S.now)}`);
   }
-  // ⚙️ мої черги
-  if (d === "q") { await ans(); return edit(queuesView(S, await myQueues(env, chat, S))); }
+  // 🗺 мапа
+  if (d === "m") { await ans(); return edit(mapView(S)); }
+  // ⭐ мої черги: сповіщення й перетини йдуть слідом, якщо для них не обрано інших
+  if (d === "q") { await ans(); return edit(await queuesView(env, chat, S, await myQueues(env, chat, S))); }
   if (d.startsWith("qq:")) {
-    if (valid(d.slice(3))) await toggle(env, "myq", chat, d.slice(3));
+    if (valid(d.slice(3))) {
+      const was = inOrder(S, await rowsQ(env, "myq", chat)), subs = inOrder(S, await rowsQ(env, "subs", chat)), fol = await follows(env, chat, was, subs), x = await prefGet(env, chat, "x");
+      await toggle(env, "myq", chat, d.slice(3));
+      if (x && same(x.split(","), was)) await prefDel(env, chat, "x");
+      if (subs.length) {
+        if (fol && (await rowsQ(env, "myq", chat)).length) await subsAsMine(env, chat);   // зняв останню — сповіщення ще про неї, доки не обере іншу
+        else await prefSet(env, chat, "n", fol ? "m" : "o");
+      }
+    }
     await ans();
-    return edit(queuesView(S, inOrder(S, await rowsQ(env, "myq", chat))));
+    return edit(await queuesView(env, chat, S, inOrder(S, await rowsQ(env, "myq", chat))));
   }
   if (d === "qd") {
     const mine = inOrder(S, await rowsQ(env, "myq", chat));
     if (!mine.length) return ans("Позначте хоча б одну чергу", true);
     const subs = await env.DB.prepare("SELECT 1 FROM subs WHERE chat_id=? LIMIT 1").bind(chat).first();
     await ans("✅ Мої черги: " + mine.join(", "));
-    return edit(statusView(S, mine, !subs));
+    return edit(lightView(S, mine, !subs));
   }
   // 🗓 перетини
   if (d === "x") { await ans(); return edit(cmpMenu(S, await cmpSel(env, chat, S))); }
   if (d.startsWith("xq:")) {
     const q = d.slice(3), sel = await cmpSel(env, chat, S);
-    if (valid(q)) { const i = sel.indexOf(q); if (i >= 0) sel.splice(i, 1); else sel.push(q); await prefSet(env, chat, "x", inOrder(S, sel).join(",")); }
+    if (valid(q)) {
+      const i = sel.indexOf(q); if (i >= 0) sel.splice(i, 1); else sel.push(q);
+      if (same(sel, await myQueues(env, chat, S))) await prefDel(env, chat, "x");   // знову ті самі, що й мої
+      else await prefSet(env, chat, "x", inOrder(S, sel).join(","));
+    }
     await ans();
     return edit(cmpMenu(S, inOrder(S, sel)));
   }
+  if (d === "c") { await ans(); return edit(cmpShort(S, await cmpSel(env, chat, S))); }
   if (d.startsWith("xr:")) { await ans(); return edit(cmpView(S, await cmpSel(env, chat, S), d === "xr:1" ? 1 : 0)); }
   // 🔔 сповіщення
   let note = "";
-  if (d === "n") { await ans(); return edit(await notifyMenu(env, chat, S)); }
-  if (d === "na") {
-    const mine = await myQueues(env, chat, S);
-    if (mine.length) await env.DB.prepare("INSERT OR IGNORE INTO subs(chat_id,queue) SELECT ?, value FROM json_each(?)").bind(chat, JSON.stringify(mine)).run();
-    note = "🔔 Сповіщення увімкнено: " + mine.join(", ");
+  if (d === "n") {
+    const none = !(await myQueues(env, chat, S)).length;   // ще жодної черги: «Готово» без вибору — підказка
+    await (none ? ans("Позначте хоча б одну чергу", true) : ans());
+    return edit(await notifyMenu(env, chat, S));
+  }
+  if (d === "no") { await ans(); return edit(await notifyPick(env, chat, S)); }
+  const mine = d.startsWith("nq:") ? inOrder(S, await rowsQ(env, "myq", chat)) : await myQueues(env, chat, S), subs = inOrder(S, await rowsQ(env, "subs", chat)), kind = { nw: "w", ns: "s" }[d] || (d.match(/^nt:([ews])$/) || [])[1];
+  if (d === "nd" || (!subs.length && (d === "nw" || d === "ns"))) { await ans(); return edit(await notifyMenu(env, chat, S)); }   // старі «Готово» й перемикачі, коли сповіщень немає
+  if (d === "na" || d === "nm") {
+    if (!mine.length) { await ans("Спершу позначте чергу", true); return edit(await notifyPick(env, chat, S)); }
+    if (!subs.length) await notifSet(env, chat, { e: 1, w: 1, s: 1 });
+    if (d === "nm" || !subs.length || await follows(env, chat, mine, subs)) await subsAsMine(env, chat);
+    else await env.DB.prepare("INSERT OR IGNORE INTO subs(chat_id,queue) SELECT chat_id, queue FROM myq WHERE chat_id=?").bind(chat).run();   // стара кнопка в чаті: додати до окремо вибраних
+    note = "🔔 Сповіщення: " + inOrder(S, await rowsQ(env, "subs", chat)).join(", ");
   } else if (d.startsWith("nq:")) {
     const q = d.slice(3);
     if (valid(q)) note = (await toggle(env, "subs", chat, q)) ? `🔔 Черга ${q}: сповіщення увімкнено` : `🔕 Черга ${q}: сповіщення вимкнено`;
-  } else if (d === "nw") {
-    const nv = (await notifOpts(env, chat)).warn ? 0 : 1;
-    await env.DB.prepare("INSERT INTO notif(chat_id,warn) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET warn=excluded.warn").bind(chat, nv).run();
-    note = nv ? "⏰ Попередження за 10 хв увімкнено" : "Попередження за 10 хв вимкнено";
-  } else if (d === "ns") {
-    const nv = (await notifOpts(env, chat)).sched ? "0" : "1";
-    await prefSet(env, chat, "s", nv);
-    note = nv === "1" ? "📅 Повідомлятиму про графік на завтра і його зміни" : "Про графік повідомляти не буду";
-  } else if (d === "nd") {
-    const subs = inOrder(S, await rowsQ(env, "subs", chat)), o = await notifOpts(env, chat);
-    await ans();
-    return edit({ text: subs.length
-      ? `🔔 Готово! Сповіщення: ${subs.map(n => "черга " + n).join(", ")}.\n${o.warn ? "✅" : "▫️"} за 10 хв до відключення · ${o.sched ? "✅" : "▫️"} графік\n\nЗмінити — кнопка «🔔 Сповіщення» внизу.`
-      : "🔕 Сповіщень немає. Увімкнути — кнопка «🔔 Сповіщення» внизу." });
+    const l = inOrder(S, await rowsQ(env, "subs", chat));
+    if (!l.length) await subsOff(env, chat); else if (mine.length) await prefSet(env, chat, "n", same(l, mine) ? "m" : "o");
+    await ans(note);
+    return edit(await notifyPick(env, chat, S));
+  } else if (kind) {
+    const T = { e: "Світло зникло або з'явилось", w: "⏰ За 10 хв до відключення", s: "📅 Графік на завтра і зміни" }[kind];
+    if (!subs.length && !mine.length) { await ans("Спершу позначте чергу", true); return edit(await notifyPick(env, chat, S)); }
+    const o = subs.length ? await notifOpts(env, chat) : { e: false, w: false, s: false };   // сповіщень не було — вмикаємо лише те, що натиснуто
+    o[kind] = !o[kind];
+    if (o.e || o.w || o.s) { await notifSet(env, chat, o); if (!subs.length) await subsAsMine(env, chat); note = T + (o[kind] ? ": увімкнено" : ": вимкнено"); }
+    else { await subsOff(env, chat); note = "🔕 Сповіщення вимкнено"; }
   } else return ans();                                  // невідома (застаріла) кнопка
   await ans(note);
   return edit(await notifyMenu(env, chat, S));
@@ -535,7 +599,7 @@ async function unpinOld(env) {
 }
 
 // ------------------------- 🔔 Сповіщення -------------------------
-// Telegram: таблиця subs (+ notif.warn, pref s). Застосунок: теми Firebase q_<черга>, w_<черга>, s_<черга>.
+// Telegram: таблиця subs (+ pref e, notif.warn, pref s). Застосунок: теми Firebase q_<черга>, w_<черга>, s_<черга>.
 const topic = (kind, q) => ({ warn: "w_", sched: "s_" }[kind] || "q_") + String(q).replace(/[^A-Za-z0-9\-_.~]/g, "_");
 function kyivMidnight(S) { const [d, m, y] = S.d0.split(".").map(Number); return Date.UTC(y, m - 1, d) - S.off * 60000; }
 function plan(q, S) {                                   // відключення сьогодні й завтра в мс, злиті (22:00–24:00 + 00:00–02:00 — одне)
@@ -606,7 +670,7 @@ async function events(env, S) {
 async function deliver(env, ev) {
   const sql = ev.kind === "warn"
     ? "INSERT INTO outbox(chat_id,text,at) SELECT s.chat_id, ?, ? FROM subs s LEFT JOIN notif n ON n.chat_id=s.chat_id WHERE s.queue=? AND COALESCE(n.warn,1)=1"
-    : "INSERT INTO outbox(chat_id,text,at) SELECT chat_id, ?, ? FROM subs WHERE queue=?";
+    : "INSERT INTO outbox(chat_id,text,at) SELECT s.chat_id, ?, ? FROM subs s LEFT JOIN pref p ON p.chat_id=s.chat_id AND p.k='e' WHERE s.queue=? AND COALESCE(p.v,'1')<>'0'";
   await env.DB.prepare(sql).bind(ev.text, Date.now(), ev.q).run();
   await webEnqueue(env, ev.kind, ev.q, { kind: ev.kind, q: ev.q, title: ev.title, body: ev.body, tag: (ev.kind === "warn" ? "w:" : "e:") + ev.q, url: "/#q=" + encodeURIComponent(ev.q), at: Date.now() });
   if (env.FCM_SA) await fcmSend(env, topic(ev.kind, ev.q), { kind: ev.kind, q: ev.q, title: ev.title, body: ev.body, at: String(Date.now()) }, ev.kind === "warn" ? "600s" : "3600s").catch(e => fcmErr(env, String(e && e.message || e)));
@@ -654,7 +718,7 @@ function schedMsg(S, evs) {                             // одне повідо
     const allNew = l.every(e => e.was === null), allCh = l.every(e => e.was !== null), dw = day ? "завтра" : "сьогодні", dd = day ? S.d1 : S.d0;
     const h = (allNew ? `📅 <b>З'явився графік на ${dw}</b>` : allCh ? `✏️ <b>Змінився графік на ${dw}</b>` : `📅 <b>Графік на ${dw}</b>`) + ` · ${dd.slice(0, 5)}, ${dayName(dd)}`;
     out.push(h + "\n\n" + l.map(e => `🏢 <b>Черга ${esc(e.q.name)}</b>` + (allNew || allCh ? "" : e.was === null ? " · новий" : " · змінено") + "\n" +
-      ivLines(day ? e.q.tomorrow : e.q.today, -1) + opsLines(e.q, day) +
+      ivLines(day ? e.q.tomorrow : e.q.today) + opsLines(e.q, day) +
       (e.was !== null ? wasLines(e.was, day ? e.q.tomorrow : e.q.today) : "")).join("\n\n"));
   }
   return out.join("\n\n");
@@ -915,8 +979,8 @@ async function setup(env, origin) {
   const wh = await tg(env, "setWebhook", { url: `${origin}/tg`, secret_token: await secret(env), allowed_updates: ["message", "callback_query"], drop_pending_updates: false });
   out.push(wh.ok ? `✅ Вебхук встановлено: ${origin}/tg` : "❌ Вебхук: " + wh.description);
   await tg(env, "setMyCommands", { commands: [
-    { command: "start", description: "Меню" }, { command: "status", description: "💡 Стан моїх черг" }, { command: "schedule", description: "📅 Графік відключень" },
-    { command: "compare", description: "🗓 Перетини черг" }, { command: "notify", description: "🔔 Сповіщення" }, { command: "queues", description: "⚙️ Мої черги" },
+    { command: "start", description: "Меню" }, { command: "status", description: "💡 Світло: стан і графік" }, { command: "compare", description: "🗓 Перетини черг" },
+    { command: "map", description: "🗺 Мапа і сайт" }, { command: "notify", description: "🔔 Сповіщення" }, { command: "queues", description: "⭐ Мої черги" },
     { command: "help", description: "Як користуватися" }] });
   await tg(env, "setMyDescription", { description: "💡 Світло В Славутичі: чи є світло у вашій черзі, графік відключень, перетини черг і сповіщення. Натисніть «Почати»." });
   await tg(env, "setMyShortDescription", { short_description: "Чи є світло у вашій черзі в Славутичі, графік і сповіщення" });

@@ -70,44 +70,47 @@ const oneLine=x=>x && x.b.text.replace(/\n/g," | ");
 
 // ── перший /start: кнопки внизу і вибір своєї черги; нічого не закріплюємо
 L=await tgp(555,"/start"); let sm=L.filter(x=>x.m==="sendMessage");
-chk("перший /start: привітання з кнопками внизу (💡 Стан, 📅 Графік, 🗓 Перетини, 🔔 Сповіщення, ⚙️ Мої черги); без закріплення і карток",
-  sm.length===2 && sm[0].b.reply_markup.keyboard && sm[0].b.reply_markup.is_persistent && sm[0].b.reply_markup.resize_keyboard && ["💡 Стан","📅 Графік","🗓 Перетини","🔔 Сповіщення","⚙️ Мої черги"].every(t=>JSON.stringify(sm[0].b.reply_markup.keyboard).includes(t)) && !L.some(x=>/pin|Widget/i.test(x.m)), L.map(x=>x.m).join(","));
+chk("перший /start: привітання з чотирма кнопками внизу (💡 Світло, 🗓 Перетини, 🗺 Мапа, 🔔 Сповіщення); без закріплення і карток",
+  sm.length===2 && sm[0].b.reply_markup.keyboard && sm[0].b.reply_markup.is_persistent && sm[0].b.reply_markup.resize_keyboard && sm[0].b.reply_markup.keyboard.flat().map(k=>k.text).join()==="💡 Світло,🗓 Перетини,🗺 Мапа,🔔 Сповіщення" && !L.some(x=>/pin|Widget/i.test(x.m)), L.map(x=>x.m).join(","));
 chk("…і одразу — вибір своєї черги (усі 6 черг кнопками, «Готово»), стану всіх черг немає", sm[1] && sm[1].b.text.includes("Оберіть свою чергу") && kbOf(sm[1]).filter(k=>/^qq:/.test(k.callback_data)).length===6 && kbOf(sm[1]).some(k=>k.callback_data==="qd") && !sm[1].b.text.includes("Черга 1.1"), oneLine(sm[1]));
 L=await cbk(555,"qd"); chk("«Готово» без жодної черги — підказка", L.some(x=>x.m==="answerCallbackQuery" && x.b.show_alert && /хоча б одну/.test(x.b.text)) && !L.some(x=>x.m==="editMessageText"));
 await cbk(555,"qq:3.2"); L=await cbk(555,"qq:6.1"); let e=last(L);
 chk("позначив 3.2 і 6.1 — ✅ на кнопках", e && kbOf(e).some(k=>k.text==="✅ 3.2") && kbOf(e).some(k=>k.text==="✅ 6.1") && kbOf(e).some(k=>k.text==="▫️ 1.1") && e.b.text.includes("Зараз: 3.2, 6.1"), oneLine(e));
 L=await cbk(555,"qd"); e=last(L);
-chk("«Готово» — стан лише моїх черг, кожна окремим блоком", e && e.b.text.startsWith("💡 <b>Мої черги</b>") && e.b.text.includes("🟢 <b>Черга 3.2 — світло є</b>") && e.b.text.includes("🔴 <b>Черга 6.1 — світла немає</b>") && !e.b.text.includes("1.1") && !e.b.text.includes("4.1"), oneLine(e));
-chk("…3.2: з 13:30; наступне відключення 20:00 – 04:00 (через північ — одним проміжком); 6.1: за графіком до 18:00", /🕓 з 13:30 · 2 год \d+ хв/.test(e.b.text) && /⏭ відключення через 4 год 2\d хв:\n {4}⚫ 20:00 – 04:00 \(18\.11\)/.test(e.b.text) && e.b.text.includes("⏳ за графіком відключення до 18:00"), oneLine(e));
-chk("…кнопки: 🔄 Оновити, 📅 Графік, 🔔 увімкнути сповіщення для цих черг, мапа і сайт", kbOf(e).some(k=>k.callback_data==="st") && kbOf(e).some(k=>k.callback_data==="g:0") && kbOf(e).some(k=>k.callback_data==="na" && /цих черг/.test(k.text)) && kbOf(e).some(k=>k.url==="https://svitlo-main.test/") && kbOf(e).some(k=>k.url && k.url.startsWith("https://desperadoav.github.io/")));
+chk("«Готово» — світло лише в моїх чергах, кожна окремим блоком", e && e.b.text.startsWith("💡 <b>Світло</b> · 17.11 (вівторок), дані на 15:3") && e.b.text.includes("🟢 <b>Черга 3.2 — світло є</b>") && e.b.text.includes("🔴 <b>Черга 6.1 — світла немає</b>") && !e.b.text.includes("1.1") && !e.b.text.includes("4.1"), oneLine(e));
+chk("…3.2: з 13:30, коли наступне відключення, графік на сьогодні й завтра; 6.1: за графіком до 18:00, на завтра графіка немає", /🕓 з 13:30 · 2 год \d+ хв\n⏭ відключення через 4 год 2\d хв\n📅 <b>Сьогодні<\/b>, без світла 10 год:\n08:00–14:00, 20:00–24:00\n📅 <b>Завтра<\/b>, без світла 4 год:\n00:00–04:00/.test(e.b.text) && /⏳ за графіком відключення до 18:00\n📅 <b>Сьогодні<\/b>, без світла 6 год:\n12:00–18:00\n📅 <b>Завтра<\/b>: графіка ще немає/.test(e.b.text), oneLine(e));
+chk("…кнопки: 🔄 Оновити, Інші черги, ⭐ Мої черги: 3.2, 6.1, 🔔 увімкнути сповіщення для цих черг", kbOf(e).some(k=>k.callback_data==="st") && kbOf(e).some(k=>k.callback_data==="o") && kbOf(e).some(k=>k.callback_data==="q" && k.text==="⭐ Мої черги: 3.2, 6.1") && kbOf(e).some(k=>k.callback_data==="na" && /цих черг/.test(k.text)));
 L=await cbk(555,"na"); e=last(L);
 chk("«🔔 Увімкнути сповіщення» — підписано на 3.2 і 6.1, показано меню сповіщень", sqlite.prepare("SELECT GROUP_CONCAT(queue) g FROM (SELECT queue FROM subs WHERE chat_id=555 ORDER BY queue)").get().g==="3.2,6.1" && e && e.b.text.includes("Сповіщення про світло") && L.some(x=>x.m==="answerCallbackQuery" && /3\.2, 6\.1/.test(x.b.text)));
 // ── кнопки внизу
 L=await tgp(555,"📅 Графік"); let m=last(L,"sendMessage");
-chk("«📅 Графік» — на сьогодні, кожен проміжок окремим рядком, поточний позначено", m && m.b.text.startsWith("📅 <b>Графік на сьогодні, 17.11 (вівторок)</b>") && m.b.text.includes("🏢 <b>Черга 3.2</b>\n  └ ⚫ 08:00 – 14:00\n  └ ⚫ 20:00 – 24:00\n  <i>без світла 10 год</i>") && m.b.text.includes("🏢 <b>Черга 6.1</b>\n  └ ⚫ 12:00 – 18:00  ◀️ зараз"), oneLine(m));
+chk("стара кнопка «📅 Графік» — «Світло» з графіком на обидва дні", m && m.b.text.startsWith("💡 <b>Світло</b>") && m.b.text.includes("08:00–14:00, 20:00–24:00") && m.b.text.includes("12:00–18:00"), oneLine(m));
 L=await cbk(555,"g:1"); e=last(L);
-chk("…«Завтра»: 3.2 — 00:00 – 04:00, 6.1 — графіка ще немає; ✅ на кнопці «Завтра»", e && e.b.text.includes("Графік на завтра, 18.11 (середа)") && e.b.text.includes("Черга 3.2</b>\n  └ ⚫ 00:00 – 04:00") && e.b.text.includes("Черга 6.1</b>\n  └ ❔ графіка ще немає") && kbOf(e).some(k=>k.text==="✅ Завтра"), oneLine(e));
-L=await tgp(555,"графік на завтра"); chk("написав «графік на завтра» — графік на завтра", last(L,"sendMessage") && last(L,"sendMessage").b.text.includes("Графік на завтра"));
-L=await tgp(555,"💡 Стан"); m=last(L,"sendMessage"); chk("«💡 Стан» — стан моїх черг новим повідомленням (вже без пропозиції сповіщень)", m && m.b.text.startsWith("💡 <b>Мої черги</b>") && !kbOf(m).some(k=>k.callback_data==="na"), oneLine(m));
+chk("…«Завтра» на старому повідомленні — те саме «Світло»: завтра в 3.2 00:00–04:00, у 6.1 графіка ще немає", e && e.b.text.includes("📅 <b>Завтра</b>, без світла 4 год:\n00:00–04:00") && e.b.text.includes("📅 <b>Завтра</b>: графіка ще немає"), oneLine(e));
+L=await tgp(555,"графік на завтра"); chk("написав «графік на завтра» — графік на завтра", last(L,"sendMessage") && last(L,"sendMessage").b.text.includes("📅 <b>Завтра</b>"));
+L=await tgp(555,"💡 Світло"); m=last(L,"sendMessage"); chk("«💡 Світло» — новим повідомленням (вже без пропозиції сповіщень)", L.filter(x=>x.m==="sendMessage").length===1 && m && m.b.text.startsWith("💡 <b>Світло</b>") && !kbOf(m).some(k=>k.callback_data==="na"), oneLine(m));
 L=await cbk(555,"st"); chk("🔄 — оновлено в тому самому повідомленні, підказка з часом", L.some(x=>x.m==="editMessageText" && x.b.message_id===900) && L.some(x=>x.m==="answerCallbackQuery" && /дані на/.test(x.b.text)));
 // ── перетини
 L=await tgp(555,"🗓 Перетини"); m=last(L,"sendMessage");
-chk("«🗓 Перетини» — вибір черг (мої вже позначені), «На сьогодні» / «На завтра»", m && kbOf(m).some(k=>k.text==="✅ 3.2") && kbOf(m).some(k=>k.text==="✅ 6.1") && kbOf(m).some(k=>k.text==="▫️ 1.1") && kbOf(m).some(k=>k.callback_data==="xr:0") && kbOf(m).some(k=>k.callback_data==="xr:1"), oneLine(m));
+chk("«🗓 Перетини» — одразу коротко про мої черги: коли світло є в обох; на завтра в 6.1 графіка ще немає", m && m.b.text==="🗓 <b>Перетини: 3.2 і 6.1</b>\n\n📅 <b>Сьогодні</b>, 17.11 — світло є в обох:\n🟡 00:00 – 08:00\n🟡 18:00 – 20:00\n\n📅 <b>Завтра</b>, 18.11 — світло є в 3.2:\n🟡 04:00 – 24:00\n<i>Без графіка: 6.1</i>" && kbOf(m).map(k=>k.callback_data).join()==="xr:0,xr:1,x", oneLine(m));
+L=await cbk(555,"x"); m=last(L);
+chk("…«✏️ Змінити черги» — вибір черг (мої вже позначені) і «Показати»", m && kbOf(m).some(k=>k.text==="✅ 3.2") && kbOf(m).some(k=>k.text==="✅ 6.1") && kbOf(m).some(k=>k.text==="▫️ 1.1") && kbOf(m).some(k=>k.callback_data==="c"), oneLine(m));
 L=await cbk(555,"xq:1.1"); e=last(L); chk("…додав 1.1", e && kbOf(e).some(k=>k.text==="✅ 1.1") && e.b.text.includes("Обрано: 1.1, 3.2, 6.1"), oneLine(e));
+L=await cbk(555,"c"); e=last(L); chk("…«Показати»: три черги — «світло є всюди»", e && e.b.text.includes("Перетини: 1.1, 3.2 і 6.1") && e.b.text.includes("— світло є всюди:\n🟡 00:00 – 08:00\n\n"), oneLine(e));
 L=await cbk(555,"xr:0"); e=last(L); const X=e ? e.b.text : "";
 chk("перетини на сьогодні: спершу відключення по чергах", X.startsWith("🗓 <b>Перетини на сьогодні, 17.11 (вівторок)</b>") && X.includes("🏢 <b>Черга 1.1:</b>\n  └ 16:00 – 20:00\n🏢 <b>Черга 3.2:</b>\n  └ 08:00 – 14:00\n  └ 20:00 – 24:00"), X.replace(/\n/g," | "));
 chk("…далі відрізки дня: 00–08 світло всюди; 12–14 3.2 і 6.1 без світла, а в 1.1 є; 18–20 лише 1.1 без світла", X.includes("🕒 <b>00:00 – 08:00</b>\n└ 🟡 Світло є всюди") && X.includes("🕒 <b>12:00 – 14:00</b>\n🏢 1.1: 🟡 Світло є\n🏢 3.2: ⚫ Відключено\n🏢 6.1: ⚫ Відключено") && X.includes("🕒 <b>18:00 – 20:00</b>\n🏢 1.1: ⚫ Відключено\n🏢 3.2: 🟡 Світло є") && X.includes("🕒 <b>20:00 – 24:00</b>") && !X.includes("Немає світла ніде"), X.replace(/\n/g," | "));
-chk("…кнопки: Сьогодні ✅ / Завтра, «◀️ Змінити черги»", kbOf(e).some(k=>k.text==="✅ Сьогодні") && kbOf(e).some(k=>k.callback_data==="x"));
+chk("…кнопки: Сьогодні ✅ / Завтра, «◀️ Коротко», «✏️ Змінити черги»", kbOf(e).some(k=>k.text==="✅ Сьогодні") && kbOf(e).some(k=>k.callback_data==="c") && kbOf(e).some(k=>k.callback_data==="x"));
 await cbk(555,"xq:1.1"); L=await cbk(555,"xr:0"); e=last(L);
 chk("…лише 3.2 і 6.1: 12:00 – 14:00 — «Немає світла ніде»", e && e.b.text.includes("🕒 <b>12:00 – 14:00</b>\n🏢 3.2: ⚫ Відключено\n🏢 6.1: ⚫ Відключено\n⚠️ <i>(Немає світла ніде)</i>"), oneLine(e));
 L=await cbk(555,"xr:1"); e=last(L);
 chk("…на завтра: у 6.1 графіка ще немає — порівнюємо те, що є, і пишемо, де графіка немає", e && e.b.text.includes("Перетини на завтра, 18.11") && e.b.text.includes("<i>Без графіка: 6.1</i>") && e.b.text.includes("🕒 <b>00:00 – 04:00</b>"), oneLine(e));
-L=await cbk(555,"x"); e=last(L); chk("«◀️ Змінити черги» — назад до вибору", e && kbOf(e).some(k=>k.callback_data==="xq:3.2"));
+L=await cbk(555,"x"); e=last(L); chk("«✏️ Змінити черги» — назад до вибору", e && kbOf(e).some(k=>k.callback_data==="xq:3.2"));
 // ── мої черги, довідка, /start ще раз
-L=await tgp(555,"⚙️ Мої черги"); m=last(L,"sendMessage"); chk("«⚙️ Мої черги» — редагування", m && m.b.text.includes("Зараз: 3.2, 6.1") && kbOf(m).some(k=>k.text==="✅ 3.2"), oneLine(m));
-L=await tgp(555,"/help"); chk("/help — пояснення кнопок", L.some(x=>x.m==="sendMessage" && x.b.text.includes("Перетини") && x.b.reply_markup.keyboard));
-L=await tgp(555,"/start"); chk("повторний /start — привітання (повертає кнопки) і стан моїх черг, без вибору і без закріплення", L.filter(x=>x.m==="sendMessage").length===2 && last(L,"sendMessage").b.text.startsWith("💡 <b>Мої черги</b>") && !L.some(x=>/pin/i.test(x.m)), L.map(x=>x.m).join(","));
-L=await tgp(555,"що там"); chk("будь-який інший текст — стан моїх черг", L.filter(x=>x.m==="sendMessage").length===1 && last(L,"sendMessage").b.text.startsWith("💡 <b>Мої черги</b>"));
+L=await tgp(555,"⚙️ Мої черги"); m=last(L,"sendMessage"); chk("стара кнопка «⚙️ Мої черги» — редагування", m && m.b.text.includes("Зараз: 3.2, 6.1") && kbOf(m).some(k=>k.text==="✅ 3.2"), oneLine(m));
+L=await tgp(555,"/help"); chk("/help — пояснення кнопок", L.some(x=>x.m==="sendMessage" && ["Світло","Перетини","Мапа","Сповіщення","Мої черги"].every(t=>x.b.text.includes(t)) && x.b.reply_markup.keyboard));
+L=await tgp(555,"/start"); chk("повторний /start — привітання (повертає кнопки) і світло в моїх чергах, без вибору і без закріплення", L.filter(x=>x.m==="sendMessage").length===2 && last(L,"sendMessage").b.text.startsWith("💡 <b>Світло</b>") && !L.some(x=>/pin/i.test(x.m)), L.map(x=>x.m).join(","));
+L=await tgp(555,"що там"); chk("будь-який інший текст — світло в моїх чергах", L.filter(x=>x.m==="sendMessage").length===1 && last(L,"sendMessage").b.text.startsWith("💡 <b>Світло</b>"));
 chk("користувачі записані", sqlite.prepare("SELECT COUNT(*) n FROM pub_users").get().n===3);
 
 // ── ті, хто користувався ботом до нового меню
@@ -182,10 +185,10 @@ if (process.env.MAIN_MJS) {
   MAIN_FN=null; later(120000); r=await B("/status.json"); const C=await r.json(), c32=C.queues.find(q=>q.name==="3.2");
   chk("/status.json: chg для 3.2 (24:00, час зміни); у 6.1 сміття — проігноровано; в інших — немає", c32.chg && JSON.stringify(c32.chg.today.add)==='[["20:00","24:00"]]' && JSON.stringify(c32.chg.today.rem)==='[["14:00","16:00"]]' && c32.chg.today.at===chAt && c32.chg.tomorrow===null && !("chg" in C.queues.find(q=>q.name==="6.1")) && !("chg" in C.queues.find(q=>q.name==="1.1")), JSON.stringify(c32.chg));
   L=await tgp(555,"📅 Графік"); m=last(L,"sendMessage");
-  chk("«📅 Графік»: без «✏️ змінено о …» і без рядка «додали / скасували» (власник, 28.12)", m && m.b.text.includes("🏢 <b>Черга 3.2</b>\n  └ ⚫") && !/✏️|змінено|🟥|🟩/.test(m.b.text), oneLine(m));
+  chk("«Світло»: без «✏️ змінено о …» і без рядка «додали / скасували» (власник, 28.12)", m && m.b.text.includes("Черга 3.2 — ") && !/✏️|змінено|🟥|🟩/.test(m.b.text), oneLine(m));
   L=await cbk(555,"g:1"); e=last(L); chk("…на завтра змін не було — без позначок", e && !/✏️|🟥|🟩/.test(e.b.text), oneLine(e));
   f32.chg={today:null,tomorrow:{add:[],rem:[["00:00","02:00"]],at:chAt-86400000}}; later(120000); await B("/status.json");
-  L=await cbk(555,"g:1"); e=last(L); chk("…змінили графік на завтра ще вчора — теж без рядка", e && e.b.text.includes("🏢 <b>Черга 3.2</b>\n") && !/✏️|змінено|🟥|🟩/.test(e.b.text), oneLine(e));
+  L=await cbk(555,"g:1"); e=last(L); chk("…змінили графік на завтра ще вчора — теж без рядка", e && e.b.text.includes("Черга 3.2 — ") && !/✏️|змінено|🟥|🟩/.test(e.b.text), oneLine(e));
   delete f32.chg; delete f61.chg; later(120000); await B("/status.json");
 }
 // 🔴 роботи поза графіком (основний бот 4.10.5+: ops): перемикання, аварійні, ремонтні — у стані, графіку, перетинах і /status.json
@@ -195,10 +198,9 @@ if (process.env.MAIN_MJS) {
   f32.ops={today:[[a1,b1,"аварійне відключення"]],tomorrow:[["04:20","06:20","оперативні перемикання"]]}; f61.ops={today:"сміття",tomorrow:[["25","x"],["09:00","08:00","назад"]]};
   later(120000); r=await B("/status.json"); const C=await r.json(), o=n=>C.queues.find(q=>q.name===n);
   chk("/status.json: ops для 3.2; сміття в 6.1 — проігноровано", JSON.stringify(o("3.2").ops)===JSON.stringify({today:[[a1,b1,"аварійне відключення"]],tomorrow:[["04:20","06:20","оперативні перемикання"]]}) && !("ops" in o("6.1")) && !("ops" in o("1.1")), JSON.stringify(o("3.2").ops));
-  L=await tgp(555,"💡 Стан"); m=last(L,"sendMessage"); chk("«💡 Стан»: що зараз і що попереду", m && m.b.text.includes(`🔴 зараз аварійне відключення — до ${b1}`) && /🔴 оперативні перемикання: 04:20 – 06:20 \(\d\d\.\d\d\)/.test(m.b.text), oneLine(m));
-  L=await tgp(555,"📅 Графік"); m=last(L,"sendMessage"); chk("«📅 Графік»: окремим рядком, позначка «зараз»", m && m.b.text.includes(`└ 🔴 ${a1} – ${b1} · аварійне відключення  ◀️ зараз`) && !/можливо, не в/.test(m.b.text), oneLine(m));
-  L=await cbk(555,"g:1"); e=last(L); chk("…і на завтра", e && e.b.text.includes("└ 🔴 04:20 – 06:20 · оперативні перемикання"), oneLine(e));
-  L=await cbk(555,"xr:1"); e=last(L); chk("«🗓 Перетини»: рядок під чергою", e && e.b.text.includes("└ 🔴 04:20 – 06:20 · оперативні перемикання"), oneLine(e));
+  L=await tgp(555,"💡 Стан"); m=last(L,"sendMessage"); chk("«Світло»: що зараз; роботи на сьогодні й завтра — окремими рядками під графіком", m && m.b.text.includes(`🔴 зараз аварійне відключення — до ${b1}`) && m.b.text.includes(`\n🔴 ${a1}–${b1} · аварійне відключення\n📅 <b>Завтра</b>`) && m.b.text.includes("\n🔴 04:20–06:20 · оперативні перемикання") && !/можливо, не в/.test(m.b.text), oneLine(m));
+  L=await cbk(555,"c"); e=last(L); chk("«🗓 Перетини» коротко: з номером черги", e && e.b.text.includes(`\n🔴 3.2: ${a1} – ${b1} · аварійне відключення`) && e.b.text.includes("\n🔴 3.2: 04:20 – 06:20 · оперативні перемикання"), oneLine(e));
+  L=await cbk(555,"xr:1"); e=last(L); chk("…докладно: рядок під чергою", e && e.b.text.includes("└ 🔴 04:20 – 06:20 · оперативні перемикання"), oneLine(e));
   delete f32.ops; delete f61.ops; later(120000); await B("/status.json");
 }
 console.log(errs.length?"\n❌ ПРОВАЛЕНО: "+errs.join("; "):"\nУСЕ ПРОЙДЕНО");
