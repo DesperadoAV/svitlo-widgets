@@ -24,6 +24,8 @@ tap() {
 waitfor() { for i in $(seq 1 30); do eval "$1" && return 0; sleep 2; done; return 1; }
 python3 server.py 8765 "$(cd ../.. && pwd)/${APK#../../}" > out/server.log 2>&1 & SRV=$!
 A logcat -c
+# журнал усього тесту — у файл: «logcat -c» нижче стирає його на телефоні, і тоді не видно ні падіння, ні причини збою
+adb logcat > out/logcat-all.txt 2>/dev/null & LOG=$!
 # мережа емулятора буває не готова одразу після запуску — чекаємо до 2 хв, поки тестовий сервер стане доступним
 A shell svc wifi enable >/dev/null 2>&1; A shell svc data enable >/dev/null 2>&1
 for i in $(seq 1 40); do A shell "ping -c 1 -W 2 10.0.2.2" >/dev/null 2>&1 && break; sleep 3; done
@@ -216,7 +218,8 @@ check "кнопка ↻: дані завантажено ще раз" "waitfor '
 DEVS=$(grep ' /status.json' hits.log | grep -o 'dev=[a-z0-9-]*' | sort -u | tr '\n' ' ')
 check "анонімний номер телефона — один і той самий у всіх запитах ($DEVS)" "[ \$(grep ' /status.json' hits.log | grep -o 'dev=[a-z0-9-]*' | sort -u | wc -l) -eq 1 ] && grep ' /status.json' hits.log | grep -q 'dev=[a-z0-9]\{16\} '"
 check "кількість віджетів на екрані передається ($(grep ' /status.json' hits.log | grep -o 'w=[0-9-]*' | sort -u | tr '\n' ' '))" "grep ' /status.json' hits.log | grep -q 'w=[0-9]'"
-A logcat -d > out/logcat-all.txt
+A shell log -t SvitloTest -p i kinets; sleep 2; kill $LOG 2>/dev/null
+check "журнал записано до кінця тесту ($(wc -l < out/logcat-all.txt) рядків)" "grep -q 'SvitloTest.*kinets' out/logcat-all.txt"
 if grep -A3 "FATAL EXCEPTION" out/logcat-all.txt | grep -q "$PKG"; then bad "застосунок падав (див. crash.txt)"; grep -A25 "FATAL EXCEPTION" out/logcat-all.txt > out/crash.txt; else ok "без падінь"; fi
 grep -iE "svitlo|RemoteViews" out/logcat-all.txt | tail -200 > out/logcat-app.txt
 grep -v ' /status.json' hits.log | grep -vE ' /(site|map)' > out/other-hits.txt
