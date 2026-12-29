@@ -22,9 +22,12 @@ tap() {
   done
   echo "не знайдено на екрані: $1"; return 1
 }
+# перед кожним пробним сповіщенням: зупинити застосунок і дочекатися, поки система прибере за ним. Прибирання запізнюється
+# (на Android 15 — до 4 с) і стирає вже нове сповіщення (#51, #53). У людей так не буває: перед push застосунок ніхто не зупиняє
+stopapp() { A shell am force-stop $PKG >/dev/null 2>&1; sleep 6; }
 waitfor() { for i in $(seq 1 30); do eval "$1" && return 0; sleep 2; done; return 1; }
 python3 server.py 8765 "$(cd ../.. && pwd)/${APK#../../}" > out/server.log 2>&1 & SRV=$!
-A logcat -G 16M; A logcat -c                                     # Android 13+ пише сотні КБ за секунди: у малому журналі потрібний рядок зникає раніше, ніж його прочитано
+A logcat -G 16M; A logcat -c                                     # Android 13+ пише сотні КБ за секунди: у малому журналі потрібний рядок може зникнути раніше, ніж його прочитано
 # журнал усього тесту — у файл: «logcat -c» нижче стирає його на телефоні, і тоді не видно ні падіння, ні причини збою
 adb logcat > out/logcat-all.txt 2>/dev/null & LOG=$!
 # мережа емулятора буває не готова одразу після запуску — чекаємо до 2 хв, поки тестовий сервер стане доступним
@@ -62,11 +65,11 @@ check "«Оновити»: APK завантажився системним за�
 check "…і відкрилось встановлення ($(A shell dumpsys activity activities | grep -m1 -E 'mResumedActivity|topResumedActivity' | grep -o '[a-z.]*/[A-Za-z.]*' | head -1))" "A logcat -d -s SvitloUpdate:I | grep -q 'install content://' && A shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -qi 'packageinstaller'"
 A shell input keyevent 4; sleep 1; A shell input keyevent 4; sleep 1
 [ "$API" -ge 33 ] && A shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1   # сповіщення дозволено (Android 13+)
-A shell "am start -S -W -n $PKG/.NotifyActivity --es test_update_push '1|1.1.1|http://10.0.2.2:8765/app.apk'" >/dev/null 2>&1; sleep 2
+stopapp; A shell "am start -W -n $PKG/.NotifyActivity --es test_update_push '1|1.1.1|http://10.0.2.2:8765/app.apk'" >/dev/null 2>&1; sleep 2
 check "push «нова версія», а вона не новіша — нічого не показує" "A logcat -d -s SvitloUpdate:I | grep -q 'push: already'"
-A shell "am start -S -W -n $PKG/.NotifyActivity --es test_update_push '9998|1.1.9998|http://10.0.2.2:8765/app.apk'" >/dev/null 2>&1; sleep 2
+stopapp; A shell "am start -W -n $PKG/.NotifyActivity --es test_update_push '9998|1.1.9998|http://10.0.2.2:8765/app.apk'" >/dev/null 2>&1; sleep 2
 check "push «нова версія 1.1.9998» — сповіщення «📲 Нова версія застосунку»" "A logcat -d -s SvitloUpdate:I | grep -q 'notified 1.1.9998' && A shell dumpsys notification --noredact | grep -q 'Нова версія застосунку 1.1.9998'"
-A shell "am start -S -W -n $PKG/.NotifyActivity --es test_queues 3.2 --es test_push 'news||News test|Planovi roboty'" >/dev/null 2>&1; sleep 2
+stopapp; A shell "am start -W -n $PKG/.NotifyActivity --es test_queues 3.2 --es test_push 'news||News test|Planovi roboty'" >/dev/null 2>&1; sleep 2
 check "📢 оголошення — показано всім (без черги), окремий канал «Оголошення»" "A logcat -d -s SvitloNotify:I | grep -q 'shown news ' && A shell dumpsys notification --noredact | grep -q 'News test'"
 A shell input keyevent 4; sleep 1
 # ↻ на головному екрані: поки оновлюється — крутиться, потім ✓
@@ -156,19 +159,19 @@ ok "Firebase на цьому емуляторі: $(A logcat -d -s SvitloNotify:I
 A shell input keyevent 4; sleep 1
 # 📅 сповіщення «з'явився графік» — так, ніби прийшло від сервера (Firebase і справжній бот не чіпаємо)
 A logcat -c
-A shell "am start -S -W -n $PKG/.NotifyActivity --es test_queues 3.2 --es test_push 'sched|3.2|Sched 3.2 test|19.11 08:00-12:00'" >/dev/null 2>&1; sleep 3
+stopapp; A shell "am start -W -n $PKG/.NotifyActivity --es test_queues 3.2 --es test_push 'sched|3.2|Sched 3.2 test|19.11 08:00-12:00'" >/dev/null 2>&1; sleep 3
 check "графік на завтра: сповіщення показано (окремий канал «Графік відключень»)" "A logcat -d -s SvitloNotify:I | grep -q 'shown sched 3.2' && A shell dumpsys notification --noredact | grep -q 'Sched 3.2 test'"
-A shell "am start -S -W -n $PKG/.NotifyActivity --es test_queues 3.2 --es test_push 'sched|6.1|Sched 6.1 test|x'" >/dev/null 2>&1; sleep 2
+stopapp; A shell "am start -W -n $PKG/.NotifyActivity --es test_queues 3.2 --es test_push 'sched|6.1|Sched 6.1 test|x'" >/dev/null 2>&1; sleep 2
 check "…для невибраної черги — не показує" "A logcat -d -s SvitloNotify:I | grep -q 'skip sched 6.1'"
-A shell "am start -S -W -n $PKG/.NotifyActivity --es test_queues 3.2 --ez test_nosched true --es test_push 'sched|3.2|Sched off test|x'" >/dev/null 2>&1; sleep 2
+stopapp; A shell "am start -W -n $PKG/.NotifyActivity --es test_queues 3.2 --ez test_nosched true --es test_push 'sched|3.2|Sched off test|x'" >/dev/null 2>&1; sleep 2
 shot 08_spovishchennia_hrafik
 check "…галочку «📅 Графік на завтра» знято — не показує" "A logcat -d -s SvitloNotify:I | grep -q 'skip sched 3.2'"
 # 💡 «зникло або з'явилось» — теж вимикається
-A shell "am start -S -W -n $PKG/.NotifyActivity --es test_queues 3.2 --es test_push 'lost|3.2|Lost on test|x'" >/dev/null 2>&1; sleep 2
+stopapp; A shell "am start -W -n $PKG/.NotifyActivity --es test_queues 3.2 --es test_push 'lost|3.2|Lost on test|x'" >/dev/null 2>&1; sleep 2
 check "«світло зникло» — показано" "lg SvitloNotify 'shown lost 3.2'"
-A shell "am start -S -W -n $PKG/.NotifyActivity --es test_queues 3.2 --ez test_noevent true --es test_push 'back|3.2|Back off test|x'" >/dev/null 2>&1; sleep 2
+stopapp; A shell "am start -W -n $PKG/.NotifyActivity --es test_queues 3.2 --ez test_noevent true --es test_push 'back|3.2|Back off test|x'" >/dev/null 2>&1; sleep 2
 check "…галочку «💡 Світло зникло або з'явилось» знято — не показує" "lg SvitloNotify 'skip back 3.2'"
-A shell "am start -S -W -n $PKG/.NotifyActivity --es test_queues 3.2 --ez test_noevent true --es test_push 'warn|3.2|Warn still test|x'" >/dev/null 2>&1; sleep 2
+stopapp; A shell "am start -W -n $PKG/.NotifyActivity --es test_queues 3.2 --ez test_noevent true --es test_push 'warn|3.2|Warn still test|x'" >/dev/null 2>&1; sleep 2
 check "…а «за 10 хв» — і далі показує" "lg SvitloNotify 'shown warn 3.2'"
 A shell input keyevent 4; sleep 1
 # 🗓 перетини: смужки черг одна під одною і відрізки дня
