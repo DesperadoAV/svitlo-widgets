@@ -13,8 +13,6 @@ import android.util.Log;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.messaging.FirebaseMessaging;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -31,9 +29,9 @@ final class Notify {
 
     // ---------- налаштування ----------
     static List<String> queues(Context c) {
-        String s = Data.prefs(c).getString("nq", "");
-        return s.isEmpty() ? new ArrayList<String>() : new ArrayList<>(Arrays.asList(s.split(",")));
+        return Prefs.list(Data.prefs(c).getString("nq", ""));
     }
+    static boolean event(Context c) { return Data.prefs(c).getBoolean("nev", true); }      // зникло / з'явилось
     static boolean warn(Context c) { return Data.prefs(c).getBoolean("nw", true); }
     static boolean sched(Context c) { return Data.prefs(c).getBoolean("nsc", true); }
 
@@ -47,13 +45,13 @@ final class Notify {
         return null;
     }
 
-    static void save(Context c, List<String> qs, boolean warn, boolean sched) {
-        setPrefs(c, qs, warn, sched);
+    static void save(Context c, List<String> qs, boolean event, boolean warn, boolean sched) {
+        setPrefs(c, qs, event, warn, sched);
         apply(c);
     }
     /** Лише запам'ятати (без підписки в Firebase) — для тестів на емуляторі. */
-    static void setPrefs(Context c, List<String> qs, boolean warn, boolean sched) {
-        Data.prefs(c).edit().putString("nq", Prefs.join(qs)).putBoolean("nw", warn).putBoolean("nsc", sched).commit();
+    static void setPrefs(Context c, List<String> qs, boolean event, boolean warn, boolean sched) {
+        Data.prefs(c).edit().putString("nq", Prefs.join(qs)).putBoolean("nev", event).putBoolean("nw", warn).putBoolean("nsc", sched).commit();
     }
 
     /** Підписатися на потрібні теми і відписатися від непотрібних (і ще раз — коли Firebase видав телефону новий ідентифікатор). */
@@ -62,7 +60,7 @@ final class Notify {
         SharedPreferences p = Data.prefs(c);
         Set<String> want = new HashSet<>();
         want.add("news");                                                     // 📢 оголошення й 📲 нова версія — усім
-        for (String q : queues(c)) { want.add(topic("q_", q)); if (warn(c)) want.add(topic("w_", q)); if (sched(c)) want.add(topic("s_", q)); }
+        for (String q : queues(c)) { if (event(c)) want.add(topic("q_", q)); if (warn(c)) want.add(topic("w_", q)); if (sched(c)) want.add(topic("s_", q)); }
         Set<String> had = new HashSet<>(p.getStringSet("ntopics", new HashSet<String>()));
         try {
             FirebaseMessaging fm = FirebaseMessaging.getInstance();
@@ -110,7 +108,8 @@ final class Notify {
     static boolean handle(Context c, String kind, String q, String title, String body) {
         if (title == null) return false;
         String why = q != null && !q.isEmpty() && !queues(c).contains(q) ? "черга не вибрана"                // відписались, а повідомлення ще йшло
-            : "warn".equals(kind) && !warn(c) ? "попередження вимкнено" : "sched".equals(kind) && !sched(c) ? "графік вимкнено" : null;
+            : "warn".equals(kind) && !warn(c) ? "попередження вимкнено" : "sched".equals(kind) && !sched(c) ? "графік вимкнено"
+            : ("lost".equals(kind) || "back".equals(kind)) && !event(c) ? "зникло/з'явилось вимкнено" : null;
         if (why != null) { Log.i(TAG, "skip " + kind + " " + q + ": " + why); return false; }
         show(c, kind, q == null ? "" : q, title, body == null ? "" : body);
         return true;

@@ -25,7 +25,7 @@ import java.util.List;
 /**
  * Головний екран — сайт: назва, «➕ Віджет», час оновлення й ↻, черги, перетини, сповіщення, мапа (вкладки внизу).
  * Своєї панелі вгорі немає — лише смужка «📲 Доступна нова версія», коли вона є. Сайт кличе застосунок через SvitloApp:
- * додати віджет, оновити дані віджета, сповіщення (Firebase) і вигляд смужок.
+ * «Мої черги» (для віджета), додати віджет, оновити його дані, сповіщення (Firebase) і вигляд смужок.
  */
 public class MainActivity extends Activity {
     WebView web; String testSite; TextView upd; Update.Info newer;
@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
         if (u != null) { Data.prefs(this).edit().putString("data_url", u).remove("data").apply(); }
         String uu = getIntent().getStringExtra("update_url");                  // для тестів: опис нової версії з тестового сервера
         if (uu != null) Data.prefs(this).edit().putString("update_url", uu).putLong("upd_checked", 0).apply();
+        Prefs.migrate(this, CardsWidget.ids(this), 0);
         testSite = getIntent().getStringExtra("site_url");                    // для тестів: тестовий сайт замість справжнього
 
         LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(Ui.BG);
@@ -83,6 +84,8 @@ public class MainActivity extends Activity {
         @android.webkit.JavascriptInterface public void bars(String v) { setBars(getApplicationContext(), "old".equals(v)); }
         @android.webkit.JavascriptInterface public void addWidget() { runOnUiThread(new Runnable() { @Override public void run() { MainActivity.this.addWidget(); } }); }
         @android.webkit.JavascriptInterface public void refresh() { widgetRefresh(); }
+        @android.webkit.JavascriptInterface public String mineGet() { return new JSONArray(Prefs.mine(MainActivity.this)).toString(); }
+        @android.webkit.JavascriptInterface public void mineSet(String json) { setMine(json); }
         @android.webkit.JavascriptInterface public String notifyGet() { return notifyState(); }
         @android.webkit.JavascriptInterface public void notifySave(String json) { notifySaveJs(json); }
         @android.webkit.JavascriptInterface public void notifyTest() { runOnUiThread(new Runnable() { @Override public void run() { notifyTestJs(); } }); }
@@ -98,19 +101,29 @@ public class MainActivity extends Activity {
         } }).start();
     }
 
+    /** ⭐ «Мої черги» обирають на сайті; віджет бере їх звідси (Prefs.selected). */
+    void setMine(String json) {
+        try {
+            List<String> l = strings(new JSONArray(json));
+            if (!Prefs.setMine(this, l, CardsWidget.ids(this))) return;
+            android.util.Log.i("SvitloMain", "mine " + l);
+            CardsWidget.updateAll(this);
+        } catch (Exception e) { android.util.Log.w("SvitloMain", "mine", e); }
+    }
+    static List<String> strings(JSONArray a) throws Exception { List<String> l = new ArrayList<>(); if (a != null) for (int i = 0; i < a.length(); i++) l.add(a.getString(i)); return l; }
+
     // ---------- 🔔 сповіщення (вкладка «Сповіщення» сайту; ті самі налаштування, що й у NotifyActivity) ----------
     String notifyState() {
         try {
             List<String> q = Notify.queues(this); String why = Notify.unavailable(this);
-            return new JSONObject().put("on", !q.isEmpty()).put("queues", new JSONArray(q)).put("warn", Notify.warn(this)).put("sched", Notify.sched(this)).put("why", why == null ? "" : why).toString();
+            return new JSONObject().put("on", !q.isEmpty()).put("queues", new JSONArray(q)).put("event", Notify.event(this)).put("warn", Notify.warn(this)).put("sched", Notify.sched(this)).put("why", why == null ? "" : why).toString();
         } catch (Exception e) { return "{}"; }
     }
     void notifySaveJs(String json) {
         try {
-            JSONObject o = new JSONObject(json); JSONArray a = o.optJSONArray("queues"); List<String> qs = new ArrayList<>();
-            if (a != null) for (int i = 0; i < a.length(); i++) qs.add(a.getString(i));
-            Notify.save(this, qs, o.optBoolean("warn", true), o.optBoolean("sched", true));
-            android.util.Log.i("SvitloMain", "notify save " + qs + " warn " + o.optBoolean("warn", true) + " sched " + o.optBoolean("sched", true));
+            JSONObject o = new JSONObject(json); List<String> qs = strings(o.optJSONArray("queues"));
+            Notify.save(this, qs, o.optBoolean("event", true), o.optBoolean("warn", true), o.optBoolean("sched", true));
+            android.util.Log.i("SvitloMain", "notify save " + qs + " event " + o.optBoolean("event", true) + " warn " + o.optBoolean("warn", true) + " sched " + o.optBoolean("sched", true));
             if (!qs.isEmpty() && Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
                 runOnUiThread(new Runnable() { @Override public void run() { requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 6); } });
                 return;                                                        // відповідь сайту — після дозволу (onRequestPermissionsResult)
@@ -202,7 +215,7 @@ public class MainActivity extends Activity {
         }
         android.util.Log.i("SvitloMain", "addWidget dialog");
         new AlertDialog.Builder(this).setTitle("Як додати віджет")
-            .setMessage("1. Затисніть пальцем порожнє місце на робочому столі.\n2. Виберіть «Віджети».\n3. Знайдіть «Світло В Славутичі» і перетягніть на стіл.\n4. Позначте свої черги і натисніть «Зберегти».")
+            .setMessage("1. Затисніть пальцем порожнє місце на робочому столі.\n2. Виберіть «Віджети».\n3. Знайдіть «Світло В Славутичі» і перетягніть на стіл.\n4. Перевірте черги і натисніть «Додати віджет».")
             .setPositiveButton("Зрозуміло", null).show();
     }
 

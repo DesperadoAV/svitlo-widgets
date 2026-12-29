@@ -11,7 +11,7 @@ import android.widget.RemoteViews;
 /**
  * Перегляд віджета всередині застосунку — для автоматичних тестів на емуляторі (там немає робочого стола, на який можна
  * перетягнути віджет). Малює той самий віджет тим самим кодом (CardsWidget.build), лише без робочого стола.
- * Запуск: adb shell am start -n ua.svitlo.widget/.PreviewActivity [--es toggle 3.2] [--es queues 3.2,6.1] [--ei h 200]
+ * Запуск: adb shell am start -n ua.svitlo.widget/.PreviewActivity [--es toggle 3.2] [--es queues 3.2,6.1|all|mine] [--es mine 3.2] [--ei h 200]
  */
 public class PreviewActivity extends Activity {
     static final int ID = 424242;                                  // окремі налаштування для перегляду
@@ -19,7 +19,10 @@ public class PreviewActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         String sel = getIntent().getStringExtra("queues");
-        if (sel != null) Prefs.setSelected(this, ID, sel.isEmpty() || sel.equals("all") ? null : java.util.Arrays.asList(sel.split(",")));
+        String mine = getIntent().getStringExtra("mine");           // «Мої черги», ніби їх передав сайт; --es queues mine — віджет іде за ними
+        if (mine != null) Prefs.setMine(this, Prefs.list(mine), new int[]{ID});
+        if ("mine".equals(sel)) Prefs.follow(this, ID);
+        else if (sel != null) Prefs.setSelected(this, ID, sel.isEmpty() || sel.equals("all") ? null : java.util.Arrays.asList(sel.split(",")));
         String tog = getIntent().getStringExtra("toggle");
         if (tog != null) for (String q : tog.split(",")) Prefs.toggleExpanded(this, ID, q);
         int h = getIntent().getIntExtra("h", 300);                 // висота віджета в dp (як на робочому столі 4×3)

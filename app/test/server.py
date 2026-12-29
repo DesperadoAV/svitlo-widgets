@@ -17,10 +17,12 @@ class H(BaseHTTPRequestHandler):
                  # 🎨 як справжній сайт: застосунок каже вибраний вигляд (svSetBars), а /site-bars-old|new — ніби людина натиснула перемикач
                  "<script>window.svSetBars=function(v){console.log('svSetBars '+v)};"
                  "var m=/bars-(old|new)/.exec(location.pathname);if(m&&window.SvitloApp)SvitloApp.bars(m[1]);"
-                 # 🔔 /site-nget — сайт питає налаштування сповіщень; /site-nsave — ніби натиснули «Увімкнути» (3.2, 6.1, без графіка на завтра)
+                 # 🔔 /site-nget — сайт питає налаштування сповіщень; /site-nsave — ніби натиснули «Увімкнути» (3.2, 6.1, без «зникло» і без графіка на завтра)
                  "var p=location.pathname,A=window.SvitloApp;"
                  "if(A&&/site-n(get|save)/.test(p))console.log('notifyGet '+A.notifyGet());"
-                 "if(A&&/site-nsave/.test(p)){window.svNotifyDone=function(r){console.log('svNotifyDone '+r)};A.notifySave(JSON.stringify({queues:['3.2','6.1'],warn:true,sched:false}));}"
+                 "if(A&&/site-nsave/.test(p)){window.svNotifyDone=function(r){console.log('svNotifyDone '+r)};A.notifySave(JSON.stringify({queues:['3.2','6.1'],event:false,warn:true,sched:false}));}"
+                 # ⭐ /site-mine — ніби на сайті обрали «Мої черги»
+                 "if(A&&/site-mine/.test(p)){A.mineSet(JSON.stringify(['2.1']));console.log('mineGet '+A.mineGet());}"
                  # ➕ /site-wr — ніби натиснули «➕ Віджет» і ↻
                  "if(A&&/site-wr/.test(p)){A.addWidget();A.refresh();}</script>").encode()
             self.send_response(200); self.send_header("content-type", "text/html; charset=utf-8"); self.send_header("content-length", str(len(b))); self.end_headers(); self.wfile.write(b); return

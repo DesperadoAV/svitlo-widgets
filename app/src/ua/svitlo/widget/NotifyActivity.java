@@ -16,12 +16,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 🔔 Сповіщення: вибір черг, попередження за 10 хв, графік на завтра.
+ * 🔔 Сповіщення (з налаштувань віджета; ті самі, що й у вкладці «Сповіщення»): черги, зникло/з'явилось, за 10 хв, графік на завтра.
  * Для тестів: --ez test_notify true — пробне сповіщення; --es test_queues 3.2 --es test_push "вид|черга|назва|текст" —
  * так, ніби прийшло від сервера (без підписки в Firebase).
  */
 public class NotifyActivity extends Activity {
-    LinearLayout list; final List<CheckBox> boxes = new ArrayList<>(); CheckBox warn, sched; TextView note;
+    LinearLayout list; final List<CheckBox> boxes = new ArrayList<>(); CheckBox event, warn, sched; TextView note;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -35,8 +35,10 @@ public class NotifyActivity extends Activity {
         android.util.Log.i(Notify.TAG, "fcm " + (why == null ? "ok" : why));
         if (why != null) Ui.text(this, root, "⚠️ Сповіщення на цьому телефоні не працюватимуть: " + why + ". Скористайтеся ботом у Telegram: @svitlo_in_slavutych_bot → /notify.", 14, 0xFFFF9F43, false).setPadding(0, 0, 0, Ui.dp(this, 8));
         list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL); root.addView(list);
+        event = new CheckBox(this); event.setText("💡 Світло зникло або з'явилось"); event.setTextSize(16); event.setTextColor(Ui.TEXT);
+        event.setChecked(Notify.event(this)); event.setPadding(Ui.dp(this, 6), Ui.dp(this, 10), 0, Ui.dp(this, 6)); root.addView(event);
         warn = new CheckBox(this); warn.setText("⏰ Попереджати за 10 хв до планового відключення"); warn.setTextSize(16); warn.setTextColor(Ui.TEXT);
-        warn.setChecked(Notify.warn(this)); warn.setPadding(Ui.dp(this, 6), Ui.dp(this, 10), 0, Ui.dp(this, 6)); root.addView(warn);
+        warn.setChecked(Notify.warn(this)); warn.setPadding(Ui.dp(this, 6), Ui.dp(this, 6), 0, Ui.dp(this, 6)); root.addView(warn);
         sched = new CheckBox(this); sched.setText("📅 Графік на завтра — коли з'являється чи змінюється"); sched.setTextSize(16); sched.setTextColor(Ui.TEXT);
         sched.setChecked(Notify.sched(this)); sched.setPadding(Ui.dp(this, 6), Ui.dp(this, 6), 0, Ui.dp(this, 6)); root.addView(sched);
         note = Ui.text(this, root, "", 13, Ui.HINT, false);
@@ -46,7 +48,7 @@ public class NotifyActivity extends Activity {
         Ui.text(this, root, "«Пробне» — показати, як виглядатиме сповіщення. Сповіщення надходять миттєво, навіть коли застосунок закритий.", 13, Ui.HINT, false).setPadding(0, Ui.dp(this, 12), 0, 0);
         setContentView(sv);
         String tq = getIntent().getStringExtra("test_queues"), tp = getIntent().getStringExtra("test_push");
-        if (tq != null) Notify.setPrefs(this, new ArrayList<>(java.util.Arrays.asList(tq.split(","))), true, !getIntent().getBooleanExtra("test_nosched", false));
+        if (tq != null) Notify.setPrefs(this, new ArrayList<>(java.util.Arrays.asList(tq.split(","))), !getIntent().getBooleanExtra("test_noevent", false), true, !getIntent().getBooleanExtra("test_nosched", false));
         fill();
         if (getIntent().getBooleanExtra("test_notify", false)) test();
         if (tp != null) { String[] a = tp.split("\\|", -1); if (a.length == 4) Notify.handle(this, a[0], a[1], a[2], a[3]); }
@@ -60,6 +62,7 @@ public class NotifyActivity extends Activity {
         List<String> names = new ArrayList<>();
         if (d != null) for (Data.Q q : d.qs) names.add(q.name); else for (String s : Data.DEFAULT_QUEUES) names.add(s);
         List<String> sel = Notify.queues(this);
+        if (sel.isEmpty() && !Prefs.mine(this).isEmpty()) { sel = Prefs.mine(this); note.setText("Зараз сповіщення вимкнені. Позначено ваші черги — натисніть «Зберегти», щоб увімкнути."); }
         for (String n : names) {
             CheckBox cb = new CheckBox(this); cb.setText("Черга " + n); cb.setTag(n); cb.setTextSize(18); cb.setTextColor(Ui.TEXT);
             cb.setChecked(sel.contains(n));
@@ -79,7 +82,9 @@ public class NotifyActivity extends Activity {
     void save() {
         List<String> sel = new ArrayList<>();
         for (CheckBox x : boxes) if (x.isChecked()) sel.add((String) x.getTag());
-        Notify.save(this, sel, warn.isChecked(), sched.isChecked());
+        boolean none = !event.isChecked() && !warn.isChecked() && !sched.isChecked();
+        if (none) sel.clear();                                      // жодного виду — вимкнено, як і на сайті
+        Notify.save(this, sel, event.isChecked() || none, warn.isChecked() || none, sched.isChecked() || none);
         if (!sel.isEmpty()) askPermission();
         String msg = sel.isEmpty() ? "Сповіщення вимкнено" : "Сповіщення: черга " + Prefs.join(sel).replace(",", ", ");
         Toast.makeText(this, msg, Toast.LENGTH_LONG).show();

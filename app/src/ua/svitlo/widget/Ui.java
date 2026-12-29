@@ -7,12 +7,13 @@ import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.Switch;
 import android.widget.TextView;
 
 /** Дрібні помічники для екранів (без бібліотек — працює й на Android 4.4). */
 final class Ui {
     private Ui() {}
-    static final int BG = 0xFF121212, CARD = 0xFF1E1E1E, ACCENT = 0xFFF39C12, TEXT = 0xFFE8E8E8, HINT = 0xFF9A9A9A;
+    static final int BG = 0xFF0F161D, CARD = 0xFF17212B, LINE = 0xFF2A3846, ACCENT = 0xFFF39C12, PICK = 0xFFFFD43B, INK = 0xFF17212B, TEXT = 0xFFE8EDF2, HINT = 0xFF9FABB8;   // як темний вигляд сайту
     /** Android 15+: вікно на весь екран — додаємо до відступів висоту рядка стану й кнопок унизу (на старих Android вони 0). */
     static void insets(android.view.View v, final int l, final int t, final int r, final int b) {
         v.setPadding(l, t, r, b);
@@ -51,5 +52,23 @@ final class Ui {
         lp.setMargins(dp(a, 4), dp(a, 4), dp(a, 4), dp(a, 4));
         parent.addView(b, lp);
         return b;
+    }
+    static LinearLayout box(Activity a, ViewGroup parent) {
+        LinearLayout c = new LinearLayout(a); c.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable g = new GradientDrawable(); g.setColor(CARD); g.setCornerRadius(dp(a, 14)); g.setStroke(dp(a, 1), LINE); c.setBackgroundDrawable(g);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.setMargins(0, dp(a, 12), 0, 0);
+        parent.addView(c, lp);
+        return c;
+    }
+    /** Рядок із перемикачем: назва й дрібний підпис ; натискати можна на весь рядок. */
+    static Switch sw(Activity a, ViewGroup parent, String title, String sub, boolean on) {
+        LinearLayout r = new LinearLayout(a), t = new LinearLayout(a); r.setGravity(Gravity.CENTER_VERTICAL); t.setOrientation(LinearLayout.VERTICAL);
+        r.setPadding(dp(a, 14), dp(a, 12), dp(a, 14), dp(a, 12));
+        text(a, t, title, 16, TEXT, true); text(a, t, sub, 14, HINT, false);
+        r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        final Switch w = new Switch(a); w.setChecked(on); w.setContentDescription(title); r.addView(w);
+        r.setOnClickListener(new android.view.View.OnClickListener() { @Override public void onClick(android.view.View v) { w.toggle(); } });
+        parent.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return w;
     }
 }

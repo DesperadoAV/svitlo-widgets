@@ -84,11 +84,11 @@ public class CompareActivity extends Activity {
     static String kt(int i) { return i == 0 ? "cmp_t" : "cmp_t" + i; }
     String name(int i) { String t = Data.prefs(this).getString(kt(i), ""); return t.isEmpty() ? "Перетин " + (i + 1) : t; }
 
-    /** Черги поточного перетину. Для першого — як раніше: з виклику, збережені або ті, що в сповіщеннях. */
+    /** Черги поточного перетину. Для першого: з виклику, збережені, «Мої» або ті, що в сповіщеннях. */
     void load(String qs) {
         sel.clear();
         if (qs == null || qs.isEmpty()) qs = Data.prefs(this).getString(kq(page), null);
-        if (page == 0 && (qs == null || qs.isEmpty())) qs = Prefs.join(Notify.queues(this));
+        if (page == 0 && (qs == null || qs.isEmpty())) qs = Prefs.join(Prefs.mine(this).isEmpty() ? Notify.queues(this) : Prefs.mine(this));
         if (qs != null && !qs.isEmpty()) sel.addAll(Arrays.asList(qs.split(",")));
     }
 

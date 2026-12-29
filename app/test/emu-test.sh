@@ -9,6 +9,18 @@ check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 A() { timeout 60 adb "$@"; }                                    # кожна команда — не довше хвилини (щоб тест не зависав)
 shot() { timeout 30 adb exec-out screencap -p > "out/api${API}_$1.png" 2>/dev/null; }
 hits() { grep -c "$1" hits.log 2>/dev/null || true; }
+lg() { A logcat -d -s "$1:I" | grep -q "$2"; }                    # чи є рядок у журналі застосунку
+# натиснути напис чи кнопку з цим текстом (немає на екрані — гортаємо вниз)
+tap() {
+  local b i
+  for i in 1 2 3 4 5 6; do
+    A shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
+    b=$(A shell cat /sdcard/u.xml 2>/dev/null | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ')
+    if [ -n "$b" ]; then set -- "$1" $b; A shell input tap $((($2 + $4) / 2)) $((($3 + $5) / 2)) >/dev/null 2>&1; sleep 1; return 0; fi
+    [ $i -gt 1 ] && A shell input swipe 160 480 160 240 400 >/dev/null 2>&1; sleep 1
+  done
+  echo "не знайдено на екрані: $1"; return 1
+}
 waitfor() { for i in $(seq 1 30); do eval "$1" && return 0; sleep 2; done; return 1; }
 python3 server.py 8765 "$(cd ../.. && pwd)/${APK#../../}" > out/server.log 2>&1 & SRV=$!
 A logcat -c
@@ -110,8 +122,24 @@ modecheck "смужка в один ряд, дві черги: видно лиш
 A shell input swipe 160 120 160 50 500 >/dev/null 2>&1; sleep 2; shot 06b_ryad_hortannia
 modecheck "два ряди, одна черга: велика картка — сьогодні й завтра" "--es queues 3.2 --ei w 296 --ei h 190" "mode big 296x190 queues 1" "1" 06c_dva_riady
 check "час на плитці: світла немає → «до …», є → «відкл …» або «з …»" "A logcat -d -s SvitloPreview:I | grep 'mode tiles' | grep -q 'time «\(до\|відкл\|з\) [0-9][0-9]:[0-9][0-9]»'"
-A shell am start -W -n $PKG/.ConfigActivity --ei appWidgetId 424242 >/dev/null 2>&1; sleep 3
-shot 05_vybir_cherh
+# ⭐ «Мої черги»: сайт передає їх застосунку, віджет бере їх сам; віджет зі своїми чергами лишається, як був
+pv() { A shell "am start -S -W -n $PKG/.PreviewActivity $1" >/dev/null 2>&1; sleep 3; A logcat -d -s SvitloPreview:I | grep -o 'mode .*' | tail -1; }
+cfg() { A shell am start -S -W $2 -n $PKG/.ConfigActivity --ei appWidgetId $1 >/dev/null 2>&1; sleep 3; }
+NEWW="-a android.appwidget.action.APPWIDGET_CONFIGURE"
+G=$(pv "--es mine 3.2 --ei w 70 --ei h 70"); G=$(pv "--es mine 3.2,6.1 --ei w 296 --ei h 90")   # у віджеті вже була вибрана 3.2 (вище) — ті самі, що й «Мої»
+check "віджет, де стояли ті самі черги, що й «Мої», далі йде за ними: дві ($G)" "echo '$G' | grep -q 'strip 296x90 queues 2'"
+G=$(pv "--es queues 1.1 --ei w 70 --ei h 70"); G=$(pv "--es mine 4.1 --ei w 70 --ei h 70"); check "віджет з іншими чергами (1.1) — лишився, як був ($G)" "echo '$G' | grep -q 'n 1 kind 0 first 1.1'"
+G=$(pv "--es queues mine --es mine '' --ei w 296 --ei h 190"); check "«Моїх» немає — показує всі 6 ($G)" "echo '$G' | grep -q 'cards 6 '"
+cfg 555 "$NEWW"; shot 05a_novyi_vidzhet
+check "новий віджет, «Мої» ще не обрані — просить обрати" "lg SvitloConfig 'config first true mine false sel \[\]'"
+tap "Черга 3.2"; tap "Черга 6.1"; shot 05b_novyi_vybrano; tap "Додати віджет"
+check "…вибрані стають «Моїми», віджет іде за ними ($(A logcat -d -s SvitloConfig:I | grep -o 'saved.*' | tail -1))" "lg SvitloConfig 'saved follow true shows \[3.2, 6.1\] mine \[3.2, 6.1\]'"
+cfg 556 "$NEWW"; shot 05c_nastupnyi_vidzhet
+check "наступний віджет — одразу «Мої черги», вибирати нічого не треба" "lg SvitloConfig 'config first false mine true sel \[3.2, 6.1\]'"
+tap "⭐ Мої черги"; tap "Черга 6.1, вибрано"; shot 05d_svoi_cherhy; tap "Темне тло"; tap "Додати віджет"
+check "…вимкнув «Мої» — свої черги лише для цього віджета, «Мої» не змінились ($(A logcat -d -s SvitloConfig:I | grep -o 'saved.*' | tail -1))" "lg SvitloConfig 'saved follow false shows \[3.2\] mine \[3.2, 6.1\]'"
+cfg 556 ""; shot 05_vybir_cherh
+check "⚙ на віджеті: його черги й тло на місці" "A logcat -d -s SvitloConfig:I | grep 'config' | tail -1 | grep -q 'first false mine false sel \[3.2\] dark true'"
 A shell input keyevent 4; sleep 1
 # сповіщення: пробне (без Firebase — його в тестах не чіпаємо)
 [ "$API" -ge 33 ] && A shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
@@ -132,6 +160,13 @@ check "…для невибраної черги — не показує" "A log
 A shell "am start -S -W -n $PKG/.NotifyActivity --es test_queues 3.2 --ez test_nosched true --es test_push 'sched|3.2|Sched off test|x'" >/dev/null 2>&1; sleep 2
 shot 08_spovishchennia_hrafik
 check "…галочку «📅 Графік на завтра» знято — не показує" "A logcat -d -s SvitloNotify:I | grep -q 'skip sched 3.2'"
+# 💡 «зникло або з'явилось» — теж вимикається
+A shell "am start -S -W -n $PKG/.NotifyActivity --es test_queues 3.2 --es test_push 'lost|3.2|Lost on test|x'" >/dev/null 2>&1; sleep 2
+check "«світло зникло» — показано" "lg SvitloNotify 'shown lost 3.2'"
+A shell "am start -S -W -n $PKG/.NotifyActivity --es test_queues 3.2 --ez test_noevent true --es test_push 'back|3.2|Back off test|x'" >/dev/null 2>&1; sleep 2
+check "…галочку «💡 Світло зникло або з'явилось» знято — не показує" "lg SvitloNotify 'skip back 3.2'"
+A shell "am start -S -W -n $PKG/.NotifyActivity --es test_queues 3.2 --ez test_noevent true --es test_push 'warn|3.2|Warn still test|x'" >/dev/null 2>&1; sleep 2
+check "…а «за 10 хв» — і далі показує" "lg SvitloNotify 'shown warn 3.2'"
 A shell input keyevent 4; sleep 1
 # 🗓 перетини: смужки черг одна під одною і відрізки дня
 cmpcheck() {   # $1 — назва, $2 — параметри, $3 — очікуваний підсумок, $4 — скрін
@@ -159,10 +194,14 @@ A shell input keyevent 4; sleep 1
 [ "$API" -ge 33 ] && A shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 A shell am start -S -W -n $PKG/.MainActivity --es data_url $T/status.json --es site_url $T/site-nsave >/dev/null 2>&1; sleep 6
 check "сайт бачить налаштування сповіщень застосунку" "A logcat -d | grep -q 'notifyGet {'"
-check "«Увімкнути» на сайті — застосунок зберіг черги 3.2 і 6.1, без графіка на завтра" "A logcat -d -s SvitloMain:I | grep -q 'notify save \[3.2, 6.1\] warn true sched false'"
+check "«Увімкнути» на сайті — застосунок зберіг черги 3.2 і 6.1, без «зникло» і без графіка на завтра" "A logcat -d -s SvitloMain:I | grep -q 'notify save \[3.2, 6.1\] event false warn true sched false'"
 check "…і відповів сайту «збережено»" "A logcat -d | grep -q 'svNotifyDone.*ok.:true'"
 A shell am start -S -W -n $PKG/.MainActivity --es data_url $T/status.json --es site_url $T/site-nget >/dev/null 2>&1; sleep 5
-check "…після перезапуску сайт бачить збережене (3.2, 6.1)" "A logcat -d | grep 'notifyGet' | grep -q '6.1'"
+check "…після перезапуску сайт бачить збережене (3.2, 6.1)" "A logcat -d | grep 'notifyGet' | grep '6.1' | grep -q 'event.:false'"
+# ⭐ «Мої черги» з сайту на головному екрані — у віджет
+A shell am start -S -W -n $PKG/.MainActivity --es data_url $T/status.json --es site_url $T/site-mine >/dev/null 2>&1; sleep 6
+check "сайт передав «Мої черги» — застосунок зберіг ($(A logcat -d -s SvitloMain:I | grep -o 'mine .*' | tail -1))" "lg SvitloMain 'mine \[2.1\]' && A logcat -d | grep -q 'mineGet .*2.1'"
+G=$(pv "--es queues mine --ei w 70 --ei h 70"); check "…і віджет уже показує 2.1 ($G)" "echo '$G' | grep -q 'first 2.1'"
 # ➕ Віджет і ↻ — кнопки сайту вгорі
 RW0=$(A logcat -d -s SvitloMain:I | grep -c 'refresh widget ok')
 A shell am start -S -W -n $PKG/.MainActivity --es data_url $T/status.json --es site_url $T/site-wr >/dev/null 2>&1; sleep 6

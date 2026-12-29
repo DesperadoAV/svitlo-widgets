@@ -28,6 +28,7 @@ public class CardsWidget extends AppWidgetProvider {
     static int immutable() { return Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0; }
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+        Prefs.migrate(c, ids(c), 0);
         for (int id : ids) m.updateAppWidget(id, build(c, id, false, 0));
         long tried = Data.prefs(c).getLong("tried", 0);
         if (System.currentTimeMillis() - tried > FRESH_MS) fetchAsync(c, goAsync());
@@ -53,6 +54,7 @@ public class CardsWidget extends AppWidgetProvider {
         }
     }
 
+    @Override public void onEnabled(Context c) { Data.prefs(c).edit().putBoolean("wmine", true).commit(); }   // перший віджет на столі: старих, які треба лишити як були, немає (Prefs.migrate)
     @Override public void onDeleted(Context c, int[] ids) { for (int id : ids) Prefs.forget(c, id); }
 
     static int[] ids(Context c) { return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, CardsWidget.class)); }

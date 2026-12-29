@@ -4,9 +4,9 @@
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:colorAccent">#FFF39C12</item>
-        <item name="android:colorPrimary">#FF1E1E1E</item>
-        <item name="android:colorPrimaryDark">#FF121212</item>
-        <item name="android:statusBarColor">#FF121212</item>
-        <item name="android:navigationBarColor">#FF121212</item>
+        <item name="android:colorPrimary">#FF17212B</item>
+        <item name="android:colorPrimaryDark">#FF0F161D</item>
+        <item name="android:statusBarColor">#FF0F161D</item>
+        <item name="android:navigationBarColor">#FF0F161D</item>
     </style>
 </resources>

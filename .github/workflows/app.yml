@@ -87,7 +87,7 @@ jobs:
 
   publish:
     needs: [build, test]
-    if: always()
+    if: always() && github.ref == 'refs/heads/main'   # з інших гілок — лише збірка й тести: людям нічого не випускається
     runs-on: ubuntu-latest
     permissions:
       contents: write   # випуск і гілка app-build
