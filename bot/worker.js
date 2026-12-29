@@ -63,13 +63,14 @@ async function init(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS notif (chat_id INTEGER PRIMARY KEY, warn INTEGER DEFAULT 1)"),               // попередження за 10 хв: 1 так, 0 ні
     env.DB.prepare("CREATE TABLE IF NOT EXISTS pref (chat_id INTEGER, k TEXT, v TEXT, PRIMARY KEY (chat_id, k))"),          // e — зникло/з'явилось і s — про графік (0 — ні), n — черги для сповіщень (m — мої, o — окремі), x — черги для перетинів, ui — версія меню
     env.DB.prepare("CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id INTEGER, text TEXT, at INTEGER, claim INTEGER DEFAULT 0, tries INTEGER DEFAULT 0)"),   // черга сповіщень
-    env.DB.prepare("CREATE TABLE IF NOT EXISTS wpush (id INTEGER PRIMARY KEY AUTOINCREMENT, ep TEXT UNIQUE, p256dh TEXT, auth TEXT, queues TEXT, warn INTEGER DEFAULT 1, sched INTEGER DEFAULT 1, at INTEGER)"),   // браузери: черги «,3.2,6.1,»
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS wpush (id INTEGER PRIMARY KEY AUTOINCREMENT, ep TEXT UNIQUE, p256dh TEXT, auth TEXT, queues TEXT, warn INTEGER DEFAULT 1, sched INTEGER DEFAULT 1, at INTEGER, ev INTEGER DEFAULT 1)"),   // браузери: черги «,3.2,6.1,»; ev — зникло/з'явилось
     env.DB.prepare("CREATE TABLE IF NOT EXISTS wpout (id INTEGER PRIMARY KEY AUTOINCREMENT, sid INTEGER, payload TEXT, at INTEGER, claim INTEGER DEFAULT 0, tries INTEGER DEFAULT 0)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS dau (day TEXT, chat_id INTEGER, PRIMARY KEY (day, chat_id))"),          // хто був активний за день (для статистики адмінів)
     env.DB.prepare("CREATE TABLE IF NOT EXISTS daily (day TEXT, k TEXT, n INTEGER DEFAULT 0, PRIMARY KEY (day, k))"),  // скільки за день: act — дій у боті, tg/web/app — надісланих сповіщень
     env.DB.prepare("CREATE TABLE IF NOT EXISTS appdev (day TEXT, k TEXT, ver TEXT, w INTEGER DEFAULT -1, PRIMARY KEY (day, k))"),   // телефони із застосунком: версія, віджетів на екрані (-1 — невідомо)
   ]);
   try { await env.DB.prepare("ALTER TABLE appdev ADD COLUMN w INTEGER DEFAULT -1").run(); } catch (e) {}      // таблиця з першої версії обліку (без колонки)
+  try { await env.DB.prepare("ALTER TABLE wpush ADD COLUMN ev INTEGER DEFAULT 1").run(); } catch (e) {}      // таблиця до 29.12.2026 (без колонки)
   INIT = true;
 }
 // ---------- статистика для адмінів основного бота (лише кількості, без жодних ідентифікаторів) ----------
@@ -840,7 +841,7 @@ async function vapid(env) {
 }
 const wpOpts = kind => ({ ttl: kind === "warn" ? 600 : kind === "sched" ? 43200 : kind === "test" ? 300 : 3600, urgency: kind === "sched" ? "normal" : "high" });
 async function webEnqueue(env, kind, q, msg) {          // кожному браузеру, підписаному на чергу (і на цей вид)
-  const f = kind === "warn" ? " AND warn=1" : kind === "sched" ? " AND sched=1" : "";
+  const f = kind === "warn" ? " AND warn=1" : kind === "sched" ? " AND sched=1" : " AND ev=1";
   await env.DB.prepare(`INSERT INTO wpout(sid,payload,at) SELECT id, ?, ? FROM wpush WHERE instr(queues, ?) > 0${f}`).bind(JSON.stringify(msg), Date.now(), "," + q + ",").run();
 }
 async function drainWeb(env, max) {
@@ -884,18 +885,18 @@ async function webApi(req, env, p) {
   if (req.method !== "POST") return J({ ok: false, error: "потрібен POST" }, 405);
   const b = await req.json().catch(() => ({})), sub = b && b.sub || {}, ep = String(sub.endpoint || b.endpoint || "");
   const row = () => env.DB.prepare("SELECT * FROM wpush WHERE ep=?").bind(ep).first();
-  if (p === "/wp/sub") {                                // увімкнути / змінити: черги, ⏰ за 10 хв, 📅 графік
+  if (p === "/wp/sub") {                                // увімкнути / змінити: черги, зникло/з'явилось, ⏰ за 10 хв, 📅 графік
     if (!validSub(sub)) return J({ ok: false, error: "браузер надіслав незрозумілу підписку" }, 400);
     let S = null; try { S = await snapshot(env); } catch (e) {}
     const qs = [...new Set((Array.isArray(b.queues) ? b.queues : []).map(String))].filter(q => S ? names(S).includes(q) : /^[\w.\-]{1,20}$/.test(q)).slice(0, 40);
     if (!qs.length) { await env.DB.prepare("DELETE FROM wpush WHERE ep=?").bind(ep).run(); return J({ ok: true, queues: [] }); }
     if (!(await row()) && (await env.DB.prepare("SELECT COUNT(*) n FROM wpush").first()).n >= 20000) return J({ ok: false, error: "забагато підписок — спробуйте пізніше" }, 503);
-    await env.DB.prepare("INSERT INTO wpush(ep,p256dh,auth,queues,warn,sched,at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(ep) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth, queues=excluded.queues, warn=excluded.warn, sched=excluded.sched, at=excluded.at")
-      .bind(ep, sub.keys.p256dh, sub.keys.auth, "," + qs.join(",") + ",", b.warn === false ? 0 : 1, b.sched === false ? 0 : 1, Date.now()).run();
-    return J({ ok: true, queues: qs, warn: b.warn !== false, sched: b.sched !== false });
+    await env.DB.prepare("INSERT INTO wpush(ep,p256dh,auth,queues,warn,sched,at,ev) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(ep) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth, queues=excluded.queues, warn=excluded.warn, sched=excluded.sched, at=excluded.at, ev=excluded.ev")
+      .bind(ep, sub.keys.p256dh, sub.keys.auth, "," + qs.join(",") + ",", b.warn === false ? 0 : 1, b.sched === false ? 0 : 1, Date.now(), b.event === false ? 0 : 1).run();
+    return J({ ok: true, queues: qs, event: b.event !== false, warn: b.warn !== false, sched: b.sched !== false });
   }
   if (p === "/wp/unsub") { await env.DB.prepare("DELETE FROM wpush WHERE ep=?").bind(ep).run(); return J({ ok: true }); }
-  if (p === "/wp/get") { const r = await row(); return J(r ? { ok: true, queues: r.queues.split(",").filter(Boolean), warn: !!r.warn, sched: !!r.sched } : { ok: false }); }
+  if (p === "/wp/get") { const r = await row(); return J(r ? { ok: true, queues: r.queues.split(",").filter(Boolean), event: !!r.ev, warn: !!r.warn, sched: !!r.sched } : { ok: false }); }
   if (p === "/wp/test") {                               // «Пробне» — одразу на цей браузер, не частіше разу на хвилину
     const r = await row();
     if (!r) return J({ ok: false, error: "спершу увімкніть сповіщення" });

@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 let NOW = Date.parse("2026-11-17T15:30:00+02:00"); Date.now = () => NOW;
 const { default: bot } = await import(new URL('../worker.js', import.meta.url));
 const sqlite = new DatabaseSync(':memory:');
+sqlite.exec("CREATE TABLE wpush(id INTEGER PRIMARY KEY AUTOINCREMENT, ep TEXT UNIQUE, p256dh TEXT, auth TEXT, queues TEXT, warn INTEGER DEFAULT 1, sched INTEGER DEFAULT 1, at INTEGER); INSERT INTO wpush(ep,p256dh,auth,queues,warn,sched,at) VALUES('https://fcm.googleapis.com/fcm/send/old','k','a',',2.2,',1,0,1)");   // підписка, збережена до появи колонки ev
 function stmt(sql){ let args=[]; const o={ bind:(...a)=>{args=a;return o;}, async run(){ const r=sqlite.prepare(sql).run(...args); return {meta:{changes:Number(r.changes)}}; }, async first(){ return sqlite.prepare(sql).get(...args) ?? null; }, async all(){ return {results: sqlite.prepare(sql).all(...args)}; }, _raw(){ const st=sqlite.prepare(sql); return /^\s*SELECT/i.test(sql)?{results:st.all(...args)}:(st.run(...args),{results:[]}); } }; return o; }
 const DB={ prepare:(s)=>stmt(s), async batch(l){ return l.map(s=>s._raw()); } };
 const errs=[]; const chk=(n,c,x="")=>{console.log((c?"✅":"❌")+" "+n+(x!==""?" | "+String(x).slice(0,300):"")); if(!c) errs.push(n);};
@@ -71,6 +72,7 @@ const A=await browser("A"), Bb=await browser("B"), C=await browser("C","updates.
 for (const x of [A,Bb,C]) BR.set(x.id,x);
 let {r:rr,j}=await post("/wp/sub",{sub:{endpoint:"https://evil.test/x",keys:A.sub.keys},queues:["3.2"]});
 chk("чужа адреса (не служба доставки браузера) — відмова 400", rr.status===400 && j.ok===false, JSON.stringify(j));
+({j}=await post("/wp/get",{endpoint:"https://fcm.googleapis.com/fcm/send/old"})); chk("підписка, збережена до цієї зміни, — ціла, «зникло / з'явилось» увімкнено", j.ok && j.event===true && j.queues.join()==="2.2" && j.sched===false, JSON.stringify(j)); sqlite.exec("DELETE FROM wpush");
 ({j}=await post("/wp/sub",{sub:{endpoint:A.sub.endpoint,keys:{p256dh:"abc",auth:"x"}},queues:["3.2"]})); chk("биті ключі — відмова", j.ok===false);
 ({j}=await post("/wp/sub",{sub:A.sub,queues:["3.2","9.9","3.2"],warn:true,sched:false}));
 chk("A: підписка на 3.2 (неіснуюча 9.9 і повтори відкинуті), ⏰ так, 📅 ні", j.ok && JSON.stringify(j.queues)==='["3.2"]' && j.warn===true && j.sched===false, JSON.stringify(j));
@@ -102,6 +104,13 @@ chk("з'явився графік на завтра 3.2 — A і B; відкри
 await post("/wp/sub",{sub:A.sub,queues:["3.2"],sched:false});
 Q("3.2").tomorrow=[["08:00","13:00"]]; for(let i=0;i<2;i++){ later(1); await tick(); } later(1); T=await tick();
 chk("графік змінився: A вимкнув 📅 — не отримав, B — «змінився графік»", T.filter(x=>x.msg.kind==="sched").map(x=>x.br).join()==="B" && /змінився графік/.test(T.find(x=>x.br==="B").msg.title));
+
+// ---- «зникло / з'явилось» вимикається окремо (29.12.2026); старий сайт без event — як було, приходить
+({j}=await post("/wp/sub",{sub:A.sub,queues:["3.2"],event:false,sched:false})); chk("/wp/sub: event вимкнено — так і повертає", j.ok && j.event===false && j.warn===true, JSON.stringify(j));
+({j}=await post("/wp/get",{endpoint:A.sub.endpoint})); chk("/wp/get: event — для перемикача на сайті", j.event===false && j.warn===true && j.sched===false, JSON.stringify(j));
+({j}=await post("/wp/get",{endpoint:Bb.sub.endpoint})); chk("…підписка без event (старий сайт) — увімкнено", j.event===true, JSON.stringify(j));
+Object.assign(Q("3.2"),{state:"on",since:NOW}); later(1); T=await tick(); chk("3.2 з'явилось — B отримав, A (вимкнув) — ні", T.filter(x=>x.msg.kind==="back").map(x=>x.br).join()==="B", T.map(x=>x.br+":"+x.msg.kind).join());
+Object.assign(Q("3.2"),{state:"off",since:NOW}); later(1); T=await tick(); chk("…зникло — теж лише B", T.filter(x=>x.msg.kind==="lost").map(x=>x.br).join()==="B", T.map(x=>x.br+":"+x.msg.kind).join());
 
 // ---- служба доставки: браузер відписався (410), просить пригальмувати (429)
 STATUS=br=>br.id==="C"?410:201; Object.assign(Q("6.1"),{state:"off",since:NOW}); later(1); T=await tick();
