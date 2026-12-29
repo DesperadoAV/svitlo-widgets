@@ -5,7 +5,8 @@ API="$1"; cd "$(dirname "$0")"; mkdir -p out; : > out/results.txt; : > hits.log
 PKG=ua.svitlo.widget; APK="$(ls ../../apk/*.apk | head -1)"; T="http://10.0.2.2:8765"
 ok() { echo "✅ $*" | tee -a out/results.txt; }
 bad() { echo "❌ $*" | tee -a out/results.txt; }
-check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
+# читаємо до трьох разів: adb часом віддає журнал не весь. Сама дія не повторюється — справжня помилка лишиться помилкою
+check() { local i; for i in 1 2 3; do eval "$2" && { ok "$1"; return; }; sleep 2; done; bad "$1"; }
 A() { timeout 60 adb "$@"; }                                    # кожна команда — не довше хвилини (щоб тест не зависав)
 shot() { timeout 30 adb exec-out screencap -p > "out/api${API}_$1.png" 2>/dev/null; }
 hits() { grep -c "$1" hits.log 2>/dev/null || true; }
@@ -23,7 +24,7 @@ tap() {
 }
 waitfor() { for i in $(seq 1 30); do eval "$1" && return 0; sleep 2; done; return 1; }
 python3 server.py 8765 "$(cd ../.. && pwd)/${APK#../../}" > out/server.log 2>&1 & SRV=$!
-A logcat -c
+A logcat -G 16M; A logcat -c                                     # Android 13+ пише сотні КБ за секунди: у малому журналі потрібний рядок зникає раніше, ніж його прочитано
 # журнал усього тесту — у файл: «logcat -c» нижче стирає його на телефоні, і тоді не видно ні падіння, ні причини збою
 adb logcat > out/logcat-all.txt 2>/dev/null & LOG=$!
 # мережа емулятора буває не готова одразу після запуску — чекаємо до 2 хв, поки тестовий сервер стане доступним
