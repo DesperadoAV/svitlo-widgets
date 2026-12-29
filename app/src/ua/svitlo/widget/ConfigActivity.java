@@ -102,7 +102,7 @@ public class ConfigActivity extends Activity {
         if (mine.isChecked()) Prefs.follow(this, DEMO); else Prefs.setSelected(this, DEMO, sel.isEmpty() || sel.size() == names.size() ? null : sel);
         Prefs.setDark(this, DEMO, dark.isChecked());
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-        int w = Math.round(dm.widthPixels / dm.density) - 52, h = 170;
+        int w = Math.round(dm.widthPixels / dm.density) - 52, h = 190;
         AppWidgetHostView host = new AppWidgetHostView(this) { @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) { return false; } };   // зразок — лише подивитись
         host.addView(CardsWidget.buildSized(this, DEMO, false, w, h).apply(this, host), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         demo.removeAllViews(); demo.addView(host, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, h)));

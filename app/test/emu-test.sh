@@ -10,12 +10,12 @@ A() { timeout 60 adb "$@"; }                                    # кожна к�
 shot() { timeout 30 adb exec-out screencap -p > "out/api${API}_$1.png" 2>/dev/null; }
 hits() { grep -c "$1" hits.log 2>/dev/null || true; }
 lg() { A logcat -d -s "$1:I" | grep -q "$2"; }                    # чи є рядок у журналі застосунку
-# натиснути напис чи кнопку з цим текстом (немає на екрані — гортаємо вниз)
+# натиснути напис чи кнопку з цим текстом (немає на екрані — гортаємо вниз); кілька однакових — останній: такі ж написи є і в зразку віджета вгорі
 tap() {
   local b i
   for i in 1 2 3 4 5 6; do
     A shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
-    b=$(A shell cat /sdcard/u.xml 2>/dev/null | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ')
+    b=$(A shell cat /sdcard/u.xml 2>/dev/null | tr '>' '\n' | grep -E "(text|content-desc)=\"$1\"" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | tail -1 | grep -oE '[0-9]+' | tr '\n' ' ')
     if [ -n "$b" ]; then set -- "$1" $b; A shell input tap $((($2 + $4) / 2)) $((($3 + $5) / 2)) >/dev/null 2>&1; sleep 1; return 0; fi
     [ $i -gt 1 ] && A shell input swipe 160 480 160 240 400 >/dev/null 2>&1; sleep 1
   done
