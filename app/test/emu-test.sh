@@ -125,7 +125,9 @@ modecheck() {   # $1 — назва, $2 — параметри, $3 — очік�
   check "$1 ($got)" "echo \"$got\" | grep -q '$3' && echo \"$got\" | grep -Eq 'drawn $4\$'"
 }
 modecheck "смужка в один ряд, одна черга: сьогодні й завтра на одній картці, другої картки немає" "--es queues 3.2 --ei w 296 --ei h 90" "mode strip 296x90 queues 1" "1" 06a_ryad_odna
-modecheck "смужка в один ряд: графіка на завтра ще немає" "--es queues 2.1 --ei w 296 --ei h 90" "mode strip 296x90 queues 1" "1" 06a2_ryad_bez_zavtra
+check "…рядок «Завтра» є" "A logcat -d -s SvitloPreview:I | grep 'strip zavtra' | tail -1 | grep -q true"
+modecheck "смужка в один ряд: графіка на завтра ще немає — лише сьогодні" "--es queues 2.1 --ei w 296 --ei h 90" "mode strip 296x90 queues 1" "1" 06a2_ryad_bez_zavtra
+check "…рядка «Завтра» немає" "A logcat -d -s SvitloPreview:I | grep 'strip zavtra' | tail -1 | grep -q false"
 modecheck "смужка в низький ряд (75 dp)" "--es queues 3.2 --ei w 296 --ei h 75" "mode strip 296x75 queues 1" "1" 06a3_ryad_nyzkyi
 modecheck "смужка в один ряд, дві черги: видно лише першу, гортанням — друга" "--es queues 3.2,6.1 --ei w 296 --ei h 90" "mode strip 296x90 queues 2" "1" 06a4_ryad_dvi
 A shell input swipe 160 120 160 50 500 >/dev/null 2>&1; sleep 2; shot 06b_ryad_hortannia

@@ -53,6 +53,8 @@ public class PreviewActivity extends Activity {
             else if (cs != null) n = ((ViewGroup) cs).getChildCount();
             View sp = host.findViewById(R.id.spin);
             if (sp != null) Log.i("SvitloPreview", "spin " + (sp.getVisibility() == View.VISIBLE));
+            View r2 = host.findViewById(R.id.r2);
+            if (r2 != null) Log.i("SvitloPreview", "strip zavtra " + (r2.getVisibility() == View.VISIBLE));
             Log.i("SvitloPreview", "drawn " + n);
         } }, 2500);
         Ui.insets(root, 0, 0, 0, 0);
