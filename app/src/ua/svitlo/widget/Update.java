@@ -47,19 +47,15 @@ final class Update {
             .putString("upd_notes", notes == null ? "" : notes).apply();
     }
 
-    /** Перевірити на GitHub (не частіше ніж раз на 6 год, якщо не force). Лише з фонового потоку. Повертає новішу версію або null. */
-    static Info check(Context c, boolean force) {
-        SharedPreferences p = Data.prefs(c);
-        long now = System.currentTimeMillis();
-        if (!force && now - p.getLong("upd_checked", 0) < 6 * 3600000L) return known(c);
+    /** Перевірити на GitHub. Лише з фонового потоку. Повертає новішу версію або null. */
+    static Info check(Context c) {
         try {
-            HttpURLConnection con = (HttpURLConnection) new URL(latestUrl(c) + "?t=" + now / 60000).openConnection();
+            HttpURLConnection con = (HttpURLConnection) new URL(latestUrl(c) + "?t=" + System.currentTimeMillis() / 60000).openConnection();
             con.setConnectTimeout(10000); con.setReadTimeout(15000); con.setUseCaches(false);
             if (con.getResponseCode() != 200) return known(c);
             InputStream in = con.getInputStream(); ByteArrayOutputStream bo = new ByteArrayOutputStream(); byte[] buf = new byte[4096]; int n;
             while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
             JSONObject j = new JSONObject(bo.toString("UTF-8"));
-            p.edit().putLong("upd_checked", now).apply();
             int code = j.optInt("code", 0);
             if (code > 0) remember(c, code, j.optString("name"), j.optString("url"), j.optString("notes"));
             Info i = known(c);

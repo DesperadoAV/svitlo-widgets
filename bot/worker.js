@@ -257,7 +257,27 @@ const HELP = "💡 <b>Світло В Славутичі</b>\n\nКнопки в�
   "🗓 <b>Перетини</b> — порівняти кілька черг: коли світло є всюди, а докладно — де є, а де немає.\n\n" +
   "🗺 <b>Мапа</b> — де в місті є світло і яка черга у вашого будинку; там же — сайт.\n\n" +
   "🔔 <b>Сповіщення</b> — світло зникло чи з'явилось, ⏰ за 10 хв до відключення, 📅 з'явився чи змінився графік.\n\n" +
-  "Стан визначають пристрої в будинках кожної черги — це факт, а не графік.\nКнопки зникли? Надішліть /start.";
+  "Стан визначають пристрої в будинках кожної черги — це факт, а не графік.\nКнопки зникли? Надішліть /start.\n\nТе саме з картинками — нижче 👇";
+
+// ------------------------- підказки з малюнками -------------------------
+// Картинки — bot/hints/*.png (їх робить tests/pidkazky.mjs у svitlo-worker); номери в тексті — номери на картинці. Окреме повідомлення: гортається й закривається
+const HINTS = {
+  menu: ["Кнопки меню", ["<b>Світло</b> — чи є світло у ваших чергах і графік.", "<b>Перетини</b> — коли світло є одразу в кількох чергах.", "<b>Мапа</b> — де в місті є світло і яка у вас черга.", "<b>Сповіщення</b> — бот сам напише, коли щось зміниться.", ], "Кнопки зникли? Надішліть /start."],
+  light: ["Світло", ["🟢 світло є, 🔴 немає, ⚪️ немає даних. Це бачать плати в будинках, а не графік.", "З якого часу так і скільки це триває.", "Коли наступне відключення за графіком.", "Коли світла не буде сьогодні й завтра."], "🔴 під графіком — роботи поза графіком. «⭐ Мої черги» — які черги показувати."],
+  over: ["Перетини", ["Години, коли світло є в усіх вибраних чергах: наприклад, вдома й на роботі.", "Увесь день по годинах: де є, а де немає.", "Які черги порівнювати."]],
+  map: ["Мапа", ["Жовта лампочка — світло є.", "Темна лампочка — світла немає.", "Не знаєте своєї черги? Натисніть на свій будинок: там її номер."]],
+  bell: ["Сповіщення", ["Світло зникло чи з'явилося: щойно це сталося.", "За 10 хвилин до планового відключення.", "З'явився графік на завтра або його змінили."], "Кожне вмикається окремо: ✅ увімкнено, ▫️ вимкнено."]
+};
+const hintRow = k => [{ text: "❔ Підказка", callback_data: "h:" + k }];
+async function hintShow(env, chat, k, mid) {            // mid — гортаємо вже відкриту
+  const ids = Object.keys(HINTS), i = ids.indexOf(k), [t, l, more] = HINTS[k], to = n => ids[(i + n + ids.length) % ids.length];
+  const text = `❔ <b>${t}</b> · ${i + 1} з ${ids.length}\n\n` + l.map((x, n) => `<b>${n + 1}.</b> ${x}`).join("\n") + (more ? "\n\n" + more : "");
+  const photo = `https://raw.githubusercontent.com/DesperadoAV/svitlo-widgets/main/bot/hints/${{ light: "b_light", over: "b_over" }[k] || k}.png?v=1`;
+  const o = { chat_id: chat, reply_markup: { inline_keyboard: [[{ text: "◀️", callback_data: "hg:" + to(-1) }, { text: "✕ Закрити", callback_data: "hx" }, { text: "▶️", callback_data: "hg:" + to(1) }]] } };
+  if (mid && (await tg(env, "editMessageMedia", { ...o, message_id: mid, media: { type: "photo", media: photo, caption: text, parse_mode: "HTML" } })).ok) return;
+  if (mid) await tg(env, "deleteMessage", { chat_id: chat, message_id: mid }, true);
+  if (!(await tg(env, "sendPhoto", { ...o, photo, caption: text, parse_mode: "HTML" })).ok) await send(env, chat, { ...o, text });   // картинка не дійшла — хоча б текст
+}
 
 // ------------------------- мої черги й налаштування -------------------------
 const rowsQ = async (env, tbl, chat) => (await env.DB.prepare(`SELECT queue FROM ${tbl} WHERE chat_id=?`).bind(chat).all()).results.map(r => r.queue);
@@ -341,6 +361,7 @@ function lightText(S, list, title) {
 function lightView(S, mine, offer) {
   const kb = [[{ text: "🔄 Оновити", callback_data: "st" }], [{ text: "⭐ Мої черги: " + mine.join(", "), callback_data: "q" }]];
   if (mine.length < S.queues.length) kb[0].push({ text: "Інші черги", callback_data: "o" });
+  kb.push(hintRow("light"));
   if (offer) kb.unshift([{ text: "🔔 Увімкнути сповіщення для " + (mine.length > 1 ? "цих черг" : "черги " + mine[0]), callback_data: "na" }]);
   return { text: lightText(S, mine, "Світло"), reply_markup: { inline_keyboard: kb } };
 }
@@ -349,7 +370,7 @@ const othersView = (S, mine) => ({ text: lightText(S, names(S).filter(n => !mine
 
 // 🗺 Мапа і сайт
 const mapView = S => ({ text: "🗺 <b>Мапа світла в місті</b>\n\nВидно, де зараз є світло, а де немає.\n\nНе знаєте своєї черги? Знайдіть на мапі свій будинок — там є номер черги.",
-  reply_markup: { inline_keyboard: [[{ text: "🗺 Відкрити мапу", url: S.map }], [{ text: "🌐 Сайт", url: S.site }, { text: "⭐ Мої черги", callback_data: "q" }]] } });
+  reply_markup: { inline_keyboard: [[{ text: "🗺 Відкрити мапу", url: S.map }], [{ text: "🌐 Сайт", url: S.site }, { text: "⭐ Мої черги", callback_data: "q" }], hintRow("map")] } });
 
 // графік для сповіщення: кожен проміжок — окремим рядком
 function ivLines(l) {
@@ -370,7 +391,7 @@ async function cmpSel(env, chat, S) {
 }
 function cmpMenu(S, sel) {
   const kb = grid(S, sel, "xq:");
-  kb.push([{ text: "✅ Показати", callback_data: "c" }]);
+  kb.push([{ text: "✅ Показати", callback_data: "c" }], hintRow("over"));
   return { text: "🗓 <b>Перетини</b>\n\nОберіть черги, які порівняти, — покажу, коли світло є всюди, а де його немає.\n\n" +
     (sel.length ? "Обрано: " + sel.join(", ") : "Нічого не обрано — порівняю всі черги."), reply_markup: { inline_keyboard: kb } };
 }
@@ -398,7 +419,7 @@ function cmpShort(S, sel) {
   let text = out.join("\n\n"); if (text.length > 3900) text = text.slice(0, text.lastIndexOf("\n", 3900)) + "\n…";
   return { text, reply_markup: { inline_keyboard: [
     [{ text: "📋 Сьогодні докладно", callback_data: "xr:0" }, { text: "📋 Завтра докладно", callback_data: "xr:1" }],
-    [{ text: "✏️ Змінити черги", callback_data: "x" }]] } };
+    [{ text: "✏️ Змінити черги", callback_data: "x" }, ...hintRow("over")]] } };
 }
 const cmpStart = (S, sel) => sel.length > 1 ? cmpShort(S, sel) : cmpMenu(S, sel);   // порівнювати є що — одразу відповідь
 function cmpText(S, sel, d) {
@@ -433,7 +454,7 @@ async function notifyMenu(env, chat, S) {
   if (!on && !mine.length) return notifyPick(env, chat, S);
   const o = await notifOpts(env, chat), box = k => on && o[k] ? "✅" : "▫️", b = l => "<b>" + listUa(l) + "</b>";
   const kb = [[{ text: box("e") + " Світло зникло або з'явилось", callback_data: "nt:e" }], [{ text: box("w") + " ⏰ За 10 хв до відключення", callback_data: "nt:w" }],
-    [{ text: box("s") + " 📅 Графік на завтра і зміни", callback_data: "nt:s" }], [{ text: "⚙️ Інші черги для сповіщень", callback_data: "no" }]];
+    [{ text: box("s") + " 📅 Графік на завтра і зміни", callback_data: "nt:s" }], [{ text: "⚙️ Інші черги для сповіщень", callback_data: "no" }], hintRow("bell")];
   if (!on) kb.unshift([{ text: "🔔 Увімкнути всі", callback_data: "na" }]);
   return { text: "🔔 <b>Сповіщення про світло</b>\n\n" + (!on ? "Зараз сповіщень немає. Увімкніть — писатиму про мої черги: " + b(mine)
     : (await follows(env, chat, mine, subs) ? "Пишу про мої черги: " : "Пишу про черги: ") + b(subs)) + ".\n\nНатисніть, щоб увімкнути або вимкнути:", reply_markup: { inline_keyboard: kb } };
@@ -470,7 +491,7 @@ async function onUpdate(env, u) {
     await prefSet(env, chat, "ui", UI);
   }
   if (cmd === "start" || ui !== UI) await say({ text: ui === "2" && cmd !== "start" ? NEWMENU : WELCOME, reply_markup: MENU });
-  if (cmd === "help" || /допом/.test(low)) return say({ text: HELP, reply_markup: MENU });
+  if (cmd === "help" || /допом/.test(low)) { await say({ text: HELP, reply_markup: MENU }); return hintShow(env, chat, "menu"); }
   if (cmd === "notify" || /сповіщ/.test(low)) return say(await notifyMenu(env, chat, S));
   if (cmd === "compare" || /перетин/.test(low)) return say(cmpStart(S, await cmpSel(env, chat, S)));
   if (cmd === "map" || /мап/.test(low)) return say(mapView(S));
@@ -483,6 +504,9 @@ async function onCallback(env, cq) {
   const chat = cq.message && cq.message.chat && cq.message.chat.id, d = String(cq.data || "");
   const ans = (text, alert) => tg(env, "answerCallbackQuery", { callback_query_id: cq.id, ...(text ? { text, show_alert: !!alert } : {}) });
   if (!chat) return ans();
+  // ❔ підказки — свіжі дані для них не потрібні
+  if (d === "hx") { await ans(); return tg(env, "deleteMessage", { chat_id: chat, message_id: cq.message.message_id }, true); }
+  const h = d.match(/^h(g?):(\w+)$/); if (h && Object.hasOwn(HINTS, h[2])) { await ans(); return hintShow(env, chat, h[2], h[1] && cq.message.message_id); }
   let S; try { S = await snapshot(env); } catch (e) { return ans("⚠️ Зараз немає даних — спробуйте за хвилину", true); }
   const edit = v => tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, parse_mode: "HTML", disable_web_page_preview: true, ...v });
   const valid = q => names(S).includes(q);

@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
         String u = getIntent().getStringExtra("data_url");                    // для автоматичних тестів: інша адреса даних
         if (u != null) { Data.prefs(this).edit().putString("data_url", u).remove("data").apply(); }
         String uu = getIntent().getStringExtra("update_url");                  // для тестів: опис нової версії з тестового сервера
-        if (uu != null) Data.prefs(this).edit().putString("update_url", uu).putLong("upd_checked", 0).apply();
+        if (uu != null) Data.prefs(this).edit().putString("update_url", uu).apply();
         Prefs.migrate(this, CardsWidget.ids(this), 0);
         testSite = getIntent().getStringExtra("site_url");                    // для тестів: тестовий сайт замість справжнього
 
@@ -178,16 +178,19 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); checkUpdate(i); }
+    @Override protected void onRestart() { super.onRestart(); checkUpdate(null); }          // повернулися в застосунок, що лишався в пам'яті
 
-    /** 📲 Чи є новіша версія (раз на 6 год; зі сповіщення — одразу). Натиснули сповіщення «нова версія» — одразу завантажуємо. */
+    /** 📲 Чи є новіша версія — щоразу, коли застосунок відкривають. Натиснули сповіщення «нова версія» — одразу завантажуємо. */
     void checkUpdate(Intent it) {
         final boolean fromPush = it != null && (it.getBooleanExtra("update", false) || it.getBooleanExtra("test_update", false));
+        showUpdate(Update.known(this));                                        // уже відому — одразу, не чекаючи мережі
         new Thread(new Runnable() { @Override public void run() {
-            final Update.Info i = Update.check(MainActivity.this, fromPush);
+            final Update.Info i = Update.check(MainActivity.this);
             runOnUiThread(new Runnable() { @Override public void run() { showUpdate(i); if (fromPush && i != null) startUpdate(); } });
         } }).start();
     }
     void showUpdate(Update.Info i) {
+        if (i != null && newer != null && i.code == newer.code) return;        // та сама версія: не стирати «⏳ Завантажую…»
         newer = i;
         if (i == null) { upd.setVisibility(android.view.View.GONE); return; }
         upd.setText("📲 Доступна нова версія " + i.name + " — натисніть, щоб оновити");

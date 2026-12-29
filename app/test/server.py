@@ -1,6 +1,6 @@
 # Тестовий сервер для емулятора: віддає /status.json як справжній бот (лише для перевірки віджета).
 import json, sys, time
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 class H(BaseHTTPRequestHandler):
     def do_GET(self):
         open("hits.log", "a").write(time.strftime("%H:%M:%S") + " " + self.path + " dev=" + (self.headers.get("X-Svitlo-Device") or "-") + " w=" + (self.headers.get("X-Svitlo-Widgets") or "-") + "\n")
@@ -41,4 +41,5 @@ class H(BaseHTTPRequestHandler):
         b = json.dumps(data, ensure_ascii=False).encode()
         self.send_response(200); self.send_header("content-type", "application/json; charset=utf-8"); self.send_header("content-length", str(len(b))); self.end_headers(); self.wfile.write(b)
     def log_message(self, *a): pass
-HTTPServer(("0.0.0.0", int(sys.argv[1] if len(sys.argv) > 1 else 8765)), H).serve_forever()
+# браузер відкриває запасні з’єднання наперед — однопотоковий сервер на такому зависає, і застосунок не дочікується відповіді
+ThreadingHTTPServer(("0.0.0.0", int(sys.argv[1] if len(sys.argv) > 1 else 8765)), H).serve_forever()

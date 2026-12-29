@@ -226,7 +226,7 @@ public class CardsWidget extends AppWidgetProvider {
         return v;
     }
 
-    /** Смужка в один ряд: сьогодні й завтра одразу, двома смужками (власник, 29.12: без годин текстом і без обрізаної другої картки). */
+    /** Смужка в один ряд: сьогодні, а щойно є графік на завтра — і завтра, двома смужками без годин текстом (власник, 29.12). */
     static RemoteViews stripCard(Context c, Data d, Data.Q q, float barW, float dens, int hDp, long now) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.item_strip);
         head(v, d, q, now);
@@ -239,8 +239,10 @@ public class CardsWidget extends AppWidgetProvider {
             v.setViewVisibility(n[i], dd[i] == null ? View.VISIBLE : View.GONE);
             if (dd[i] != null) v.setImageViewBitmap(b[i], Bars.draw(c, dd[i], i == 0 ? d.kyivMin(now) : -1, barW - 58, dens, cc[i], oo[i]));
         }
+        boolean two = dd[1] != null;                                // графіка на завтра ще немає — лише сьогодні
+        v.setViewVisibility(R.id.r2, two ? View.VISIBLE : View.GONE);
         // картка — на всю висоту віджета (щоб знизу не визирала наступна черга): поля згори й знизу порівну
-        float need = 19 * Math.max(1f, c.getResources().getConfiguration().fontScale) + 3 + 2 + 2 * Bars.H_DP;
+        float need = 19 * Math.max(1f, c.getResources().getConfiguration().fontScale) + 3 + Bars.H_DP + (two ? 2 + Bars.H_DP : 0);
         int pad = Math.round(Math.max(1, (hDp - 4 - need) / 2) * dens);
         v.setViewPadding(R.id.card, Math.round(12 * dens), pad, Math.round(8 * dens), pad);
         return v;

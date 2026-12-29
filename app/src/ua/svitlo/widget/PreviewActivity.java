@@ -53,6 +53,8 @@ public class PreviewActivity extends Activity {
             else if (cs != null) n = ((ViewGroup) cs).getChildCount();
             View sp = host.findViewById(R.id.spin);
             if (sp != null) Log.i("SvitloPreview", "spin " + (sp.getVisibility() == View.VISIBLE));
+            View r2 = find(host, R.id.r2);
+            if (r2 != null) Log.i("SvitloPreview", "strip zavtra " + (r2.getVisibility() == View.VISIBLE));
             Log.i("SvitloPreview", "drawn " + n);
         } }, 2500);
         Ui.insets(root, 0, 0, 0, 0);
@@ -75,5 +77,12 @@ public class PreviewActivity extends Activity {
         }
         CardsWidget.Plan p = d == null ? new CardsWidget.Plan() : CardsWidget.planFor(this, d, ID, all, h);
         Log.i("SvitloPreview", "mode " + (CardsWidget.listMode() ? "list" : "fit") + " cards " + all.size() + " shown " + p.rows.size() + " hidden " + p.hidden + " expanded " + p.open + " tomorrow " + p.open2 + " chg " + p.ch0 + " " + p.ch1 + " ops " + p.op0 + " " + p.op1);
+    }
+
+    // Android 15 ховає рядки списку від звичайного findViewById — шукаємо самі
+    private static View find(View v, int id) {
+        if (v.getId() == id) return v;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { View r = find(((ViewGroup) v).getChildAt(i), id); if (r != null) return r; }
+        return null;
     }
 }
