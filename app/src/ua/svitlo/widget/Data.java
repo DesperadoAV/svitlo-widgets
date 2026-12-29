@@ -146,6 +146,18 @@ final class Data {
     /** Скільки діб минуло від моменту даних (після півночі «завтра» стає «сьогодні»). */
     int dayShift(long nowMs) { return (int) (kyivDay(nowMs) - kyivDay(now)); }
 
+    /** Те саме для сьогодні: години, що вже минули, — тьмяні (власник, 29.12), щоб було видно наступне відключення. */
+    static CharSequence listNow(String day, int[][] iv, int nowMin) {
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(day);
+        if (iv == null || iv.length == 0) return b.append(list(iv));
+        for (int i = 0; i < iv.length; i++) {
+            int from = b.length();
+            b.append(hm(iv[i][0])).append("–").append(hm(iv[i][1])).append(i + 1 < iv.length ? ", " : "");
+            if (iv[i][1] <= nowMin) b.setSpan(new android.text.style.ForegroundColorSpan(PAST), from, b.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return b;
+    }
+    static final int PAST = 0xFF74838F;
     static String list(int[][] iv) {
         if (iv == null) return "графіка ще немає";
         if (iv.length == 0) return "відключень немає";
