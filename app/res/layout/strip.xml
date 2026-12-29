@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Віджет в один ряд на всю ширину: без заголовка; картка з графіком на сьогодні, гортання — до «завтра» і інших черг. -->
+<!-- Віджет в один ряд на всю ширину: без заголовка; картка черги — сьогодні й завтра, гортання — інші черги. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/sroot" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="2dp">
     <ListView android:id="@+id/slist" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"

@@ -178,7 +178,7 @@ public class CardsWidget extends AppWidgetProvider {
     }
 
     /**
-     * Вигляд за розміром: один ряд на всю ширину (≥250 dp) — смужка-картка без заголовка (сьогодні; гортання — завтра);
+     * Вигляд за розміром: один ряд на всю ширину (≥250 dp) — смужка-картка без заголовка (сьогодні й завтра; гортання — інші черги);
      * менше — кольорові плитки; два ряди й більше з однією чергою — велика картка (сьогодні й завтра); кілька черг — картки.
      */
     static final int M_TILES = 0, M_STRIP = 1, M_BIG = 2, M_CARDS = 3;
@@ -192,40 +192,60 @@ public class CardsWidget extends AppWidgetProvider {
     static RemoteViews buildSized(Context c, int id, boolean loading, int wDp, int hDp) {
         int m = mode(chosen(c, Data.cached(c), id).size(), wDp, hDp);
         if (m == M_TILES) return buildTiles(c, id, wDp, hDp);
-        if (m == M_STRIP) return buildStrip(c, id, wDp);
+        if (m == M_STRIP) return buildStrip(c, id, wDp, hDp);
         if (m == M_BIG) return buildBig(c, id, loading, wDp, hDp);
         return listMode() ? buildList(c, id, loading, wDp) : buildFor(c, id, loading, hDp, wDp);
     }
 
-    // ---------- картка «один день»: смужка в один ряд і велика картка однієї черги ----------
-    static RemoteViews dayCard(Context c, Data d, Data.Q q, boolean today, boolean both, boolean big, float barW, float dens, long now) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.item_day);
+    // ---------- одна черга на весь віджет: велика картка і смужка в один ряд ----------
+    /** Верх картки: черга · з якого часу · стан, колір — є світло чи ні. */
+    static void head(RemoteViews v, Data d, Data.Q q, long now) {
         v.setTextViewText(R.id.name, "Черга " + q.name);
         v.setTextViewText(R.id.status, q.state > 0 ? "Світло є" : q.state == 0 ? "Світла немає" : "Немає даних");
         v.setTextColor(R.id.status, q.state > 0 ? 0xFF2ECC71 : q.state == 0 ? 0xFFFF6B6B : 0xFF9AA5B1);
         v.setInt(R.id.card, "setBackgroundResource", q.state > 0 ? R.drawable.card_on : q.state == 0 ? R.drawable.card_off : R.drawable.card_na);
         v.setTextViewText(R.id.since, q.state >= 0 && q.since > 0 ? "з " + d.hm(q.since) + (d.kyivDay(q.since) != d.kyivDay(now) ? " " + d.ddmm(q.since) : "") : "");
+    }
+
+    /** Велика картка: години словами й смужка — сьогодні, а якщо влазить (both) і графік уже є — і завтра. */
+    static RemoteViews dayCard(Context c, Data d, Data.Q q, boolean both, float barW, float dens, long now) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.item_day);
+        head(v, d, q, now);
         int[][][] dd = days(d, q, now);
         Data.Chg[] cc = chgs(d, q, now);
         Data.Op[][] oo = ops(d, q, now);
-        int[][] a = today ? dd[0] : dd[1];
-        v.setTextViewText(R.id.t1, (today ? "Сьогодні: " : "Завтра: ") + Data.list(a));
-        v.setViewVisibility(R.id.b1, a == null ? View.GONE : View.VISIBLE);
-        if (a != null) v.setImageViewBitmap(R.id.b1, Bars.draw(c, a, today ? d.kyivMin(now) : -1, barW, dens, today ? cc[0] : cc[1], today ? oo[0] : oo[1]));
-        boolean two = both && today && dd[1] != null;
+        v.setTextViewText(R.id.t1, Data.listNow("Сьогодні: ", dd[0], d.kyivMin(now)));
+        v.setViewVisibility(R.id.b1, dd[0] == null ? View.GONE : View.VISIBLE);
+        if (dd[0] != null) v.setImageViewBitmap(R.id.b1, Bars.draw(c, dd[0], d.kyivMin(now), barW, dens, cc[0], oo[0]));
+        boolean two = both && dd[1] != null;
         v.setViewVisibility(R.id.t2, two ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.b2, two ? View.VISIBLE : View.GONE);
         if (two) { v.setTextViewText(R.id.t2, "Завтра: " + Data.list(dd[1])); v.setImageViewBitmap(R.id.b2, Bars.draw(c, dd[1], -1, barW, dens, cc[1], oo[1])); }
-        if (big) {                                                  // одна черга на весь віджет — шрифт більший
-            int sp = android.util.TypedValue.COMPLEX_UNIT_SP;
-            v.setTextViewTextSize(R.id.name, sp, 20); v.setTextViewTextSize(R.id.since, sp, 14); v.setTextViewTextSize(R.id.status, sp, 18);
-            v.setTextViewTextSize(R.id.t1, sp, 15); v.setTextViewTextSize(R.id.t2, sp, 15);
-        }
         return v;
     }
 
-    /** Один ряд на всю ширину: без заголовка; спершу «сьогодні» (видно одразу), гортанням — «завтра» та інші черги. */
-    static RemoteViews buildStrip(Context c, int id, int wDp) {
+    /** Смужка в один ряд: сьогодні й завтра одразу, двома смужками (власник, 29.12: без годин текстом і без обрізаної другої картки). */
+    static RemoteViews stripCard(Context c, Data d, Data.Q q, float barW, float dens, int hDp, long now) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.item_strip);
+        head(v, d, q, now);
+        int[][][] dd = days(d, q, now);
+        Data.Chg[] cc = chgs(d, q, now);
+        Data.Op[][] oo = ops(d, q, now);
+        int[] b = {R.id.b1, R.id.b2}, n = {R.id.n1, R.id.n2};
+        for (int i = 0; i < 2; i++) {
+            v.setViewVisibility(b[i], dd[i] == null ? View.GONE : View.VISIBLE);
+            v.setViewVisibility(n[i], dd[i] == null ? View.VISIBLE : View.GONE);
+            if (dd[i] != null) v.setImageViewBitmap(b[i], Bars.draw(c, dd[i], i == 0 ? d.kyivMin(now) : -1, barW - 58, dens, cc[i], oo[i]));
+        }
+        // картка — на всю висоту віджета (щоб знизу не визирала наступна черга): поля згори й знизу порівну
+        float need = 19 * Math.max(1f, c.getResources().getConfiguration().fontScale) + 3 + 2 + 2 * Bars.H_DP;
+        int pad = Math.round(Math.max(1, (hDp - 4 - need) / 2) * dens);
+        v.setViewPadding(R.id.card, Math.round(12 * dens), pad, Math.round(8 * dens), pad);
+        return v;
+    }
+
+    /** Один ряд на всю ширину: без заголовка; черга — сьогодні й завтра; гортанням (Android 12+) — інші вибрані черги. */
+    static RemoteViews buildStrip(Context c, int id, int wDp, int hDp) {
         RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.strip);
         Data d = Data.cached(c);
         List<Data.Q> all = chosen(c, d, id);
@@ -239,20 +259,18 @@ public class CardsWidget extends AppWidgetProvider {
         float barW = barWidth(c, wDp) + 8, dens = c.getResources().getDisplayMetrics().density;   // без полів заголовка
         if (listMode()) {
             RemoteViews.RemoteCollectionItems.Builder b = new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(1);
-            for (Data.Q q : all) {
-                RemoteViews t = dayCard(c, d, q, true, false, false, barW, dens, now); t.setOnClickFillInIntent(R.id.card, new Intent());
-                b.addItem(q.name.hashCode() * 2L, t);
-                if (days(d, q, now)[1] != null) {
-                    RemoteViews m = dayCard(c, d, q, false, false, false, barW, dens, now); m.setOnClickFillInIntent(R.id.card, new Intent());
-                    b.addItem(q.name.hashCode() * 2L + 1, m);
-                }
+            for (int i = 0; i < all.size(); i++) {
+                RemoteViews t = stripCard(c, d, all.get(i), barW, dens, hDp, now);
+                if (i > 0) t.setViewPadding(R.id.srow, 0, Math.round(3 * dens), 0, 0);   // проміжок між чергами — видно лише під час гортання
+                t.setOnClickFillInIntent(R.id.card, new Intent());
+                b.addItem(all.get(i).name.hashCode(), t);
             }
             rv.setRemoteAdapter(R.id.slist, b.build());
             rv.setPendingIntentTemplate(R.id.slist, PendingIntent.getActivity(c, id * 10 + 8, new Intent(c, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE));
             rv.setViewVisibility(R.id.slist, View.VISIBLE);
             rv.setViewVisibility(R.id.sstatic, View.GONE);
-        } else {                                                    // Android 5–11: без гортання — перша черга, сьогодні
-            RemoteViews t = dayCard(c, d, all.get(0), true, false, false, barW, dens, now);
+        } else {                                                    // Android 5–11: без гортання — перша черга
+            RemoteViews t = stripCard(c, d, all.get(0), barW, dens, hDp, now);
             t.setOnClickPendingIntent(R.id.card, open);
             rv.addView(R.id.sstatic, t);
             rv.setViewVisibility(R.id.slist, View.GONE);
@@ -271,7 +289,7 @@ public class CardsWidget extends AppWidgetProvider {
         rv.setViewVisibility(R.id.overflow, View.GONE);
         if (d == null || all.isEmpty()) return rv;
         long now = System.currentTimeMillis();
-        RemoteViews v = dayCard(c, d, all.get(0), true, hDp >= 170, true, barWidth(c, wDp), c.getResources().getDisplayMetrics().density, now);
+        RemoteViews v = dayCard(c, d, all.get(0), hDp >= 170, barWidth(c, wDp), c.getResources().getDisplayMetrics().density, now);
         v.setOnClickPendingIntent(R.id.card, PendingIntent.getActivity(c, id * 10 + 4, new Intent(c, MainActivity.class), PendingIntent.FLAG_UPDATE_CURRENT | immutable()));
         rv.addView(R.id.cards, v);
         return rv;
@@ -491,7 +509,7 @@ public class CardsWidget extends AppWidgetProvider {
             int[][] a = sh <= 0 ? q.today : sh == 1 ? q.tomorrow : null, b = sh <= 0 ? q.tomorrow : null;
             Data.Chg[] cc = chgs(d, q, now);
             Data.Op[][] oo = ops(d, q, now);
-            v.setTextViewText(R.id.t1, "Сьогодні: " + Data.list(a));
+            v.setTextViewText(R.id.t1, Data.listNow("Сьогодні: ", a, d.kyivMin(now)));
             v.setViewVisibility(R.id.b1, a == null ? View.GONE : View.VISIBLE);
             if (a != null) v.setImageViewBitmap(R.id.b1, Bars.draw(c, a, d.kyivMin(now), barW, dens, cc[0], oo[0]));
             boolean hasB = ex2 && b != null;
