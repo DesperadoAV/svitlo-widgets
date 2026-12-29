@@ -57,6 +57,9 @@ A logcat -c
 A shell am start -S -W -n $PKG/.MainActivity --es data_url $T/status.json --es site_url $T/site --es update_url $T/latest.json >/dev/null 2>&1; sleep 6
 shot 01c_nova_versiia
 check "нова версія: на головному екрані «📲 Доступна нова версія 1.1.9999»" "A logcat -d -s SvitloUpdate:I | grep -q 'update available 1.1.9999 (9999)'"
+n=$(hits /latest.json); A shell input keyevent 3; sleep 2                  # на робочий стіл і назад, як люди: застосунок лишався в пам'яті
+A shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n $PKG/.MainActivity >/dev/null 2>&1; sleep 3
+check "повернулися в застосунок — нову версію перевірено знову" "[ \$(hits /latest.json) -gt $n ]"
 A shell am start -W -n $PKG/.MainActivity --ez test_update true >/dev/null 2>&1
 waitfor "A logcat -d -s SvitloUpdate:I | grep -q 'install '" || true
 waitfor "A shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -qi 'packageinstaller'" || true   # вікно встановлення: на повільному емуляторі з'являється не одразу
