@@ -1,0 +1,185 @@
+12-29 06:31:28.283  6700  6726 I chatty  : uid=10086(ua.svitlo.widget) identical 1 line
+12-29 06:31:29.286  1874  3655 I ActivityManager: Force stopping ua.svitlo.widget appid=10086 user=0: from pid 6812
+12-29 06:31:29.286  1874  3655 I ActivityManager: Killing 6700:ua.svitlo.widget/u0a86 (adj 0): stop ua.svitlo.widget
+12-29 06:31:29.286  1874  3655 W ActivityManager: Force removing ActivityRecord{70e8e29 u0 ua.svitlo.widget/.PreviewActivity t28}: app died, no saved state
+12-29 06:31:29.544  1874  3655 I ActivityManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.NotifyActivity (has extras)} from uid 2000
+12-29 06:31:29.565  6824  6824 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:31:29.574  1874  1891 I ActivityManager: Start proc 6824:ua.svitlo.widget/u0a86 for activity ua.svitlo.widget/.NotifyActivity
+12-29 06:31:29.644  6824  6824 I SvitloNotify: fcm ok
+12-29 06:31:29.660  6824  6824 I SvitloNotify: shown sched 3.2 | Sched 3.2 test
+12-29 06:31:29.763  1874  1874 D ZenLog  : disable_effects: 0|ua.svitlo.widget|-1609994489|null|10086,booleanState
+12-29 06:31:30.180  1874  1897 I ActivityManager: Displayed ua.svitlo.widget/.NotifyActivity: +627ms
+12-29 06:31:30.195  1714  1755 W SurfaceFlinger: Attempting to set client state on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:31:30.195  1714  1755 W SurfaceFlinger: Attempting to destroy on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:31:33.241  1874  3655 I ActivityManager: Force stopping ua.svitlo.widget appid=10086 user=0: from pid 6860
+12-29 06:31:33.241  1874  3655 I ActivityManager: Killing 6824:ua.svitlo.widget/u0a86 (adj 0): stop ua.svitlo.widget
+12-29 06:31:33.241  1874  3655 W ActivityManager: Force removing ActivityRecord{9970529 u0 ua.svitlo.widget/.NotifyActivity t30}: app died, no saved state
+12-29 06:31:33.253  1714  1755 W SurfaceFlinger: Attempting to destroy on removed layer: AppWindowToken{1d9de4f token=Token{f95e0ae ActivityRecord{9970529 u0 ua.svitlo.widget/.NotifyActivity t30}}}#0
+12-29 06:31:33.509  1874  3655 I ActivityManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.NotifyActivity (has extras)} from uid 2000
+12-29 06:31:33.531  6865  6865 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:31:33.536  1874  1891 I ActivityManager: Start proc 6865:ua.svitlo.widget/u0a86 for activity ua.svitlo.widget/.NotifyActivity
+12-29 06:31:33.599  6865  6865 I SvitloNotify: fcm ok
+12-29 06:31:33.613  6865  6865 I SvitloNotify: skip sched 6.1: черга не вибрана
+12-29 06:31:34.077  1874  1897 I ActivityManager: Displayed ua.svitlo.widget/.NotifyActivity: +547ms
+12-29 06:31:34.092  1714  2445 W SurfaceFlinger: Attempting to set client state on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:31:34.092  1714  2445 W SurfaceFlinger: Attempting to destroy on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:31:36.118  1874  3655 I ActivityManager: Force stopping ua.svitlo.widget appid=10086 user=0: from pid 6897
+12-29 06:31:36.119  1874  3655 I ActivityManager: Killing 6865:ua.svitlo.widget/u0a86 (adj 0): stop ua.svitlo.widget
+12-29 06:31:36.119  1874  3655 W ActivityManager: Force removing ActivityRecord{c78fa46 u0 ua.svitlo.widget/.NotifyActivity t31}: app died, no saved state
+12-29 06:31:36.382  1874  3655 I ActivityManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.NotifyActivity (has extras)} from uid 2000
+12-29 06:31:36.403  6902  6902 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:31:36.407  1874  1891 I ActivityManager: Start proc 6902:ua.svitlo.widget/u0a86 for activity ua.svitlo.widget/.NotifyActivity
+12-29 06:31:36.477  6902  6902 I SvitloNotify: fcm ok
+12-29 06:31:36.495  6902  6902 I SvitloNotify: skip sched 3.2: графік вимкнено
+12-29 06:31:36.931  1874  1897 I ActivityManager: Displayed ua.svitlo.widget/.NotifyActivity: +527ms
+12-29 06:31:36.944  1714  1765 W SurfaceFlinger: Attempting to set client state on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:31:36.944  1714  1765 W SurfaceFlinger: Attempting to destroy on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:31:40.180  1874  4155 I ActivityManager: Force stopping ua.svitlo.widget appid=10086 user=0: from pid 6953
+12-29 06:31:40.180  1874  4155 I ActivityManager: Killing 6902:ua.svitlo.widget/u0a86 (adj 900): stop ua.svitlo.widget
+12-29 06:31:40.435  1874  4155 I ActivityManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.CompareActivity (has extras)} from uid 2000
+12-29 06:31:40.454  6955  6955 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:31:40.455  1874  1891 I ActivityManager: Start proc 6955:ua.svitlo.widget/u0a86 for activity ua.svitlo.widget/.CompareActivity
+12-29 06:31:40.532  6955  6955 I SvitloCompare: compare d0 [3.2, 6.1] segs 6 alloff 0 known 2 ops 1 bars new
+12-29 06:31:41.112  1874  1897 I ActivityManager: Displayed ua.svitlo.widget/.CompareActivity: +666ms
+12-29 06:31:41.119  1714  2347 W SurfaceFlinger: Attempting to set client state on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:31:41.119  1714  2347 W SurfaceFlinger: Attempting to destroy on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:31:44.230  1874  4155 I ActivityManager: Force stopping ua.svitlo.widget appid=10086 user=0: from pid 6992
+12-29 06:31:44.230  1874  4155 I ActivityManager: Killing 6955:ua.svitlo.widget/u0a86 (adj 0): stop ua.svitlo.widget
+12-29 06:31:44.231  1874  4155 W ActivityManager: Force removing ActivityRecord{75ffab u0 ua.svitlo.widget/.CompareActivity t33}: app died, no saved state
+12-29 06:31:44.234  1714  1765 W SurfaceFlinger: Attempting to destroy on removed layer: AppWindowToken{44d1a1 token=Token{f662608 ActivityRecord{75ffab u0 ua.svitlo.widget/.CompareActivity t33}}}#0
+12-29 06:31:44.491  1874  4155 I ActivityManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.CompareActivity (has extras)} from uid 2000
+12-29 06:31:44.510  7001  7001 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:31:44.515  1874  1891 I ActivityManager: Start proc 7001:ua.svitlo.widget/u0a86 for activity ua.svitlo.widget/.CompareActivity
+12-29 06:31:44.605  7001  7001 I SvitloCompare: compare d1 [3.2, 6.1] segs 4 alloff 0 known 2 ops 1 bars new
+12-29 06:31:45.111  1874  1897 I ActivityManager: Displayed ua.svitlo.widget/.CompareActivity: +611ms
+12-29 06:31:45.125  1714  1944 W SurfaceFlinger: Attempting to set client state on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:31:45.125  1714  1944 W SurfaceFlinger: Attempting to destroy on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:31:48.223  1874  4022 I ActivityManager: Force stopping ua.svitlo.widget appid=10086 user=0: from pid 7036
+12-29 06:31:48.223  1874  4022 I ActivityManager: Killing 7001:ua.svitlo.widget/u0a86 (adj 0): stop ua.svitlo.widget
+12-29 06:31:48.223  1874  4022 W ActivityManager: Force removing ActivityRecord{9cd9072 u0 ua.svitlo.widget/.CompareActivity t34}: app died, no saved state
+12-29 06:31:48.234  1714  2445 W SurfaceFlinger: Attempting to destroy on removed layer: AppWindowToken{e34e940 token=Token{8b56cc3 ActivityRecord{9cd9072 u0 ua.svitlo.widget/.CompareActivity t34}}}#0
+12-29 06:31:48.493  1874  4022 I ActivityManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.CompareActivity (has extras)} from uid 2000
+12-29 06:31:48.511  7041  7041 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:31:48.516  1874  1891 I ActivityManager: Start proc 7041:ua.svitlo.widget/u0a86 for activity ua.svitlo.widget/.CompareActivity
+12-29 06:31:48.588  7041  7041 I SvitloCompare: compare d0 [2.1, 6.1] segs 3 alloff 1 known 2 ops 0 bars new
+12-29 06:31:49.084  1874  1897 I ActivityManager: Displayed ua.svitlo.widget/.CompareActivity: +576ms
+12-29 06:31:49.094  1714  2347 W SurfaceFlinger: Attempting to set client state on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:31:49.094  1714  2347 W SurfaceFlinger: Attempting to destroy on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:31:52.199  1874  2669 I ActivityManager: Force stopping ua.svitlo.widget appid=10086 user=0: from pid 7078
+12-29 06:31:52.200  1874  2669 I ActivityManager: Killing 7041:ua.svitlo.widget/u0a86 (adj 0): stop ua.svitlo.widget
+12-29 06:31:52.200  1874  2669 W ActivityManager: Force removing ActivityRecord{f41ff32 u0 ua.svitlo.widget/.CompareActivity t35}: app died, no saved state
+12-29 06:31:52.458  1874  2669 I ActivityManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.CompareActivity (has extras)} from uid 2000
+12-29 06:31:52.479  7083  7083 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:31:52.484  1874  1891 I ActivityManager: Start proc 7083:ua.svitlo.widget/u0a86 for activity ua.svitlo.widget/.CompareActivity
+12-29 06:31:52.547  7083  7083 I SvitloCompare: compare d1 [2.1, 6.1] segs 1 alloff 0 known 1 ops 1 bars new
+12-29 06:31:52.976  1874  1897 I ActivityManager: Displayed ua.svitlo.widget/.CompareActivity: +501ms
+12-29 06:31:52.992  1714  2347 W SurfaceFlinger: Attempting to set client state on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:31:52.992  1714  2347 W SurfaceFlinger: Attempting to destroy on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:31:56.340  1714  1944 W SurfaceFlinger: Attempting to destroy on removed layer: AppWindowToken{232373e token=Token{2cb5bf9 ActivityRecord{91182c0 u0 ua.svitlo.widget/.CompareActivity t36}}}#0
+12-29 06:31:57.221  1874  2337 I ActivityManager: Force stopping ua.svitlo.widget appid=10086 user=0: from pid 7138
+12-29 06:31:57.222  1874  2337 I ActivityManager: Killing 7083:ua.svitlo.widget/u0a86 (adj 900): stop ua.svitlo.widget
+12-29 06:31:57.474  1874  2337 I ActivityManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.MainActivity (has extras)} from uid 2000
+12-29 06:31:57.492  7140  7140 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:31:57.498  1874  1891 I ActivityManager: Start proc 7140:ua.svitlo.widget/u0a86 for activity ua.svitlo.widget/.MainActivity
+12-29 06:31:57.576  7140  7140 I a.svitlo.widge: The ClassLoaderContext is a special shared library.
+12-29 06:31:57.600  7140  7169 E cr_VariationsUtils: Failed reading seed file "/data/user/0/ua.svitlo.widget/app_webview/variations_seed": /data/user/0/ua.svitlo.widget/app_webview/variations_seed (No such file or directory)
+12-29 06:31:57.618  1874  1891 I ActivityManager: Start proc 7174:com.android.chrome:sandboxed_process0/u0i3 for webview_service ua.svitlo.widget/org.chromium.content.app.SandboxedProcessService0
+12-29 06:31:57.704  7140  7140 I SvitloNotify: topics [news, w_3.2, q_3.2]
+12-29 06:31:58.245  7140  7167 W cr_CrashFileManager: /data/user/0/ua.svitlo.widget/cache/WebView/Crash Reports does not exist or is not a directory
+12-29 06:31:58.248  1874  1897 I ActivityManager: Displayed ua.svitlo.widget/.MainActivity: +756ms
+12-29 06:31:58.257  1714  1765 W SurfaceFlinger: Attempting to set client state on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:31:58.257  1714  1765 W SurfaceFlinger: Attempting to destroy on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:31:58.293  7140  7229 I SvitloMain: bars old
+12-29 06:31:59.750  7140  7140 I SvitloMain: web_y 95 statusbar 24 OK
+12-29 06:32:04.327  1874  2540 I ActivityManager: Force stopping ua.svitlo.widget appid=10086 user=0: from pid 7245
+12-29 06:32:04.327  1874  2540 I ActivityManager: Killing 7140:ua.svitlo.widget/u0a86 (adj 0): stop ua.svitlo.widget
+12-29 06:32:04.329  1874  2540 W ActivityManager: Force removing ActivityRecord{11bdb6a u0 ua.svitlo.widget/.MainActivity t37}: app died, no saved state
+12-29 06:32:04.594  1874  2540 I ActivityManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.CompareActivity (has extras)} from uid 2000
+12-29 06:32:04.618  7253  7253 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:32:04.626  1874  1891 I ActivityManager: Start proc 7253:ua.svitlo.widget/u0a86 for activity ua.svitlo.widget/.CompareActivity
+12-29 06:32:04.707  7253  7253 I SvitloCompare: compare d0 [3.2, 6.1] segs 6 alloff 0 known 2 ops 1 bars old
+12-29 06:32:05.233  1874  1897 I ActivityManager: Displayed ua.svitlo.widget/.CompareActivity: +620ms
+12-29 06:32:05.248  1714  1944 W SurfaceFlinger: Attempting to set client state on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:32:05.248  1714  1944 W SurfaceFlinger: Attempting to destroy on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:32:08.512  1714  1765 W SurfaceFlinger: Attempting to set client state on removed layer: ua.svitlo.widget/ua.svitlo.widget.CompareActivity#0
+12-29 06:32:08.512  1714  1765 W SurfaceFlinger: Attempting to destroy on removed layer: ua.svitlo.widget/ua.svitlo.widget.CompareActivity#0
+12-29 06:32:08.514  1714  1944 W SurfaceFlinger: Attempting to set client state on removed layer: ua.svitlo.widget/ua.svitlo.widget.CompareActivity#0
+12-29 06:32:08.514  1714  1944 W SurfaceFlinger: Attempting to destroy on removed layer: ua.svitlo.widget/ua.svitlo.widget.CompareActivity#0
+12-29 06:32:11.624  1874  2290 I ActivityManager: Force stopping ua.svitlo.widget appid=10086 user=0: from pid 7319
+12-29 06:32:11.624  1874  2290 I ActivityManager: Killing 7253:ua.svitlo.widget/u0a86 (adj 700): stop ua.svitlo.widget
+12-29 06:32:11.626  1874  2290 I ActivityManager:   Force finishing activity ActivityRecord{9d53dcb u0 ua.svitlo.widget/.CompareActivity t38}
+12-29 06:32:11.629  1714  1755 W SurfaceFlinger: Attempting to destroy on removed layer: AppWindowToken{3f48cc1 token=Token{ea159a8 ActivityRecord{9d53dcb u0 ua.svitlo.widget/.CompareActivity t38}}}#0
+12-29 06:32:11.878  1874  2290 I ActivityManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.MainActivity (has extras)} from uid 2000
+12-29 06:32:11.898  1874  1891 I ActivityManager: Start proc 7321:ua.svitlo.widget/u0a86 for activity ua.svitlo.widget/.MainActivity
+12-29 06:32:11.899  7321  7321 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:32:11.976  7321  7321 I a.svitlo.widge: The ClassLoaderContext is a special shared library.
+12-29 06:32:12.006  7321  7350 E cr_VariationsUtils: Failed reading seed file "/data/user/0/ua.svitlo.widget/app_webview/variations_seed": /data/user/0/ua.svitlo.widget/app_webview/variations_seed (No such file or directory)
+12-29 06:32:12.022  1874  1891 I ActivityManager: Start proc 7353:com.android.chrome:sandboxed_process0/u0i4 for webview_service ua.svitlo.widget/org.chromium.content.app.SandboxedProcessService0
+12-29 06:32:12.094  7321  7321 I SvitloNotify: topics [news, w_3.2, q_3.2]
+12-29 06:32:12.660  7321  7348 W cr_CrashFileManager: /data/user/0/ua.svitlo.widget/cache/WebView/Crash Reports does not exist or is not a directory
+12-29 06:32:12.665  1874  1897 I ActivityManager: Displayed ua.svitlo.widget/.MainActivity: +771ms
+12-29 06:32:12.670  1714  1944 W SurfaceFlinger: Attempting to set client state on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:32:12.670  1714  1944 W SurfaceFlinger: Attempting to destroy on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:32:12.696  7321  7410 I SvitloMain: bars new
+12-29 06:32:14.138  7321  7321 I SvitloMain: web_y 95 statusbar 24 OK
+12-29 06:32:18.714  1874  4576 I ActivityManager: Force stopping ua.svitlo.widget appid=10086 user=0: from pid 7420
+12-29 06:32:18.715  1874  4576 I ActivityManager: Killing 7321:ua.svitlo.widget/u0a86 (adj 0): stop ua.svitlo.widget
+12-29 06:32:18.716  1874  4576 W ActivityManager: Force removing ActivityRecord{a2e2b0c u0 ua.svitlo.widget/.MainActivity t39}: app died, no saved state
+12-29 06:32:18.974  1874  4576 I ActivityManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.CompareActivity (has extras)} from uid 2000
+12-29 06:32:18.994  1874  1891 I ActivityManager: Start proc 7429:ua.svitlo.widget/u0a86 for activity ua.svitlo.widget/.CompareActivity
+12-29 06:32:19.005  7429  7429 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:32:19.094  7429  7429 I SvitloCompare: compare d0 [3.2, 6.1] segs 6 alloff 0 known 2 ops 1 bars new
+12-29 06:32:19.590  1874  1897 I ActivityManager: Displayed ua.svitlo.widget/.CompareActivity: +607ms
+12-29 06:32:19.601  1714  2445 W SurfaceFlinger: Attempting to set client state on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:32:19.601  1714  2445 W SurfaceFlinger: Attempting to destroy on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:32:22.896  1714  2445 W SurfaceFlinger: Attempting to destroy on removed layer: AppWindowToken{32cd0ec token=Token{37ab79f ActivityRecord{6580d3e u0 ua.svitlo.widget/.CompareActivity t40}}}#0
+12-29 06:32:23.828  1874  4576 I ActivityManager: Force stopping ua.svitlo.widget appid=10086 user=0: from pid 7479
+12-29 06:32:23.828  1874  4576 I ActivityManager: Killing 7429:ua.svitlo.widget/u0a86 (adj 900): stop ua.svitlo.widget
+12-29 06:32:24.082  1874  4576 I ActivityManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.MainActivity (has extras)} from uid 2000
+12-29 06:32:24.109  1874  1891 I ActivityManager: Start proc 7481:ua.svitlo.widget/u0a86 for activity ua.svitlo.widget/.MainActivity
+12-29 06:32:24.110  7481  7481 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:32:24.188  7481  7481 I a.svitlo.widge: The ClassLoaderContext is a special shared library.
+12-29 06:32:24.206  7481  7510 E cr_VariationsUtils: Failed reading seed file "/data/user/0/ua.svitlo.widget/app_webview/variations_seed": /data/user/0/ua.svitlo.widget/app_webview/variations_seed (No such file or directory)
+12-29 06:32:24.222  1874  1891 I ActivityManager: Start proc 7513:com.android.chrome:sandboxed_process0/u0i5 for webview_service ua.svitlo.widget/org.chromium.content.app.SandboxedProcessService0
+12-29 06:32:24.267  7481  7481 I SvitloNotify: topics [news, w_3.2, q_3.2]
+12-29 06:32:24.719  1874  1897 I ActivityManager: Displayed ua.svitlo.widget/.MainActivity: +621ms
+12-29 06:32:24.733  1714  1755 W SurfaceFlinger: Attempting to set client state on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:32:24.733  1714  1755 W SurfaceFlinger: Attempting to destroy on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:32:24.735  7481  7508 W cr_CrashFileManager: /data/user/0/ua.svitlo.widget/cache/WebView/Crash Reports does not exist or is not a directory
+12-29 06:32:24.772  7481  7570 I SvitloNotify: topics [news, w_3.2, w_6.1, q_3.2, q_6.1]
+12-29 06:32:24.772  7481  7570 I SvitloMain: notify save [3.2, 6.1] warn true sched false
+12-29 06:32:26.308  7481  7481 I SvitloMain: web_y 95 statusbar 24 OK
+12-29 06:32:30.859  1874  4054 I ActivityManager: Force stopping ua.svitlo.widget appid=10086 user=0: from pid 7591
+12-29 06:32:30.859  1874  4054 I ActivityManager: Killing 7481:ua.svitlo.widget/u0a86 (adj 0): stop ua.svitlo.widget
+12-29 06:32:30.866  1874  4054 W ActivityManager: Force removing ActivityRecord{2eec60a u0 ua.svitlo.widget/.MainActivity t41}: app died, no saved state
+12-29 06:32:31.134  1874  4054 I ActivityManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.MainActivity (has extras)} from uid 2000
+12-29 06:32:31.155  7602  7602 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:32:31.162  1874  2612 I ActivityManager: Start proc 7602:ua.svitlo.widget/u0a86 for activity ua.svitlo.widget/.MainActivity
+12-29 06:32:31.226  7602  7602 I a.svitlo.widge: The ClassLoaderContext is a special shared library.
+12-29 06:32:31.262  7602  7630 E cr_VariationsUtils: Failed reading seed file "/data/user/0/ua.svitlo.widget/app_webview/variations_seed": /data/user/0/ua.svitlo.widget/app_webview/variations_seed (No such file or directory)
+12-29 06:32:31.277  1874  1891 I ActivityManager: Start proc 7633:com.android.chrome:sandboxed_process0/u0i6 for webview_service ua.svitlo.widget/org.chromium.content.app.SandboxedProcessService0
+12-29 06:32:31.359  7602  7602 I SvitloNotify: topics [news, w_3.2, w_6.1, q_3.2, q_6.1]
+12-29 06:32:31.924  7602  7628 W cr_CrashFileManager: /data/user/0/ua.svitlo.widget/cache/WebView/Crash Reports does not exist or is not a directory
+12-29 06:32:31.928  1874  1897 I ActivityManager: Displayed ua.svitlo.widget/.MainActivity: +776ms
+12-29 06:32:31.936  1714  1944 W SurfaceFlinger: Attempting to set client state on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:32:31.936  1714  1944 W SurfaceFlinger: Attempting to destroy on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:32:33.412  7602  7602 I SvitloMain: web_y 95 statusbar 24 OK
+12-29 06:32:37.031  1874  2612 I ActivityManager: Force stopping ua.svitlo.widget appid=10086 user=0: from pid 7705
+12-29 06:32:37.032  1874  2612 I ActivityManager: Killing 7602:ua.svitlo.widget/u0a86 (adj 0): stop ua.svitlo.widget
+12-29 06:32:37.033  1874  2612 W ActivityManager: Force removing ActivityRecord{9878f8e u0 ua.svitlo.widget/.MainActivity t42}: app died, no saved state
+12-29 06:32:37.295  1874  2612 I ActivityManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.MainActivity (has extras)} from uid 2000
+12-29 06:32:37.317  1874  1891 I ActivityManager: Start proc 7712:ua.svitlo.widget/u0a86 for activity ua.svitlo.widget/.MainActivity
+12-29 06:32:37.318  7712  7712 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:32:37.416  7712  7712 I a.svitlo.widge: The ClassLoaderContext is a special shared library.
+12-29 06:32:37.457  7712  7741 E cr_VariationsUtils: Failed reading seed file "/data/user/0/ua.svitlo.widget/app_webview/variations_seed": /data/user/0/ua.svitlo.widget/app_webview/variations_seed (No such file or directory)
+12-29 06:32:37.474  1874  1891 I ActivityManager: Start proc 7744:com.android.chrome:sandboxed_process0/u0i7 for webview_service ua.svitlo.widget/org.chromium.content.app.SandboxedProcessService0
+12-29 06:32:37.555  7712  7712 I SvitloNotify: topics [news, w_3.2, w_6.1, q_3.2, q_6.1]
+12-29 06:32:38.068  1874  1897 I ActivityManager: Displayed ua.svitlo.widget/.MainActivity: +759ms
+12-29 06:32:38.068  7712  7739 W cr_CrashFileManager: /data/user/0/ua.svitlo.widget/cache/WebView/Crash Reports does not exist or is not a directory
+12-29 06:32:38.078  1714  1944 W SurfaceFlinger: Attempting to set client state on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:32:38.078  1714  1944 W SurfaceFlinger: Attempting to destroy on removed layer: Splash Screen ua.svitlo.widget#0
+12-29 06:32:38.098  7712  7712 I SvitloMain: addWidget pin
+12-29 06:32:38.101  7712  7801 I SvitloMain: refresh widget
+12-29 06:32:38.122  7712  7802 I SvitloMain: refresh widget ok
+12-29 06:32:39.587  7712  7712 I SvitloMain: web_y 95 statusbar 24 OK
+12-29 06:32:45.652  1714  2445 W SurfaceFlinger: Attempting to destroy on removed layer: AppWindowToken{8de1f09 token=Token{e182810 ActivityRecord{c5624d3 u0 ua.svitlo.widget/.MainActivity t43}}}#0

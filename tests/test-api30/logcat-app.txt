@@ -1,0 +1,200 @@
+12-29 06:38:13.339   493  1819 W ActivityTaskManager: Force removing ActivityRecord{c5f24db u0 ua.svitlo.widget/.PreviewActivity t31 f}}: app died, no saved state
+12-29 06:38:13.597   493  1819 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.NotifyActivity (has extras)} from uid 2000
+12-29 06:38:13.615  7446  7446 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:38:13.617   493  1762 I ActivityManager: Start proc 7446:ua.svitlo.widget/u0a167 for pre-top-activity {ua.svitlo.widget/ua.svitlo.widget.NotifyActivity}
+12-29 06:38:13.643  7446  7446 I SvitloNotify: fcm ok
+12-29 06:38:13.650  7446  7446 I SvitloNotify: shown sched 3.2 | Sched 3.2 test
+12-29 06:38:13.851   493   493 D NotificationService: 0|ua.svitlo.widget|-1609994489|null|10167: granting content://settings/system/notification_sound
+12-29 06:38:13.852   493   493 D NotificationService: 0|ua.svitlo.widget|-1609994489|null|10167: granting content://settings/system/notification_sound
+12-29 06:38:13.856   702   702 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|ua.svitlo.widget|-1609994489|null|10167
+12-29 06:38:13.856   702   702 D InterruptionStateProvider: No heads up: unimportant notification: 0|ua.svitlo.widget|-1609994489|null|10167
+12-29 06:38:14.015   493   533 D ArtManagerInternalImpl: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.NotifyActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-29 06:38:14.015   493   533 I ActivityTaskManager: Displayed ua.svitlo.widget/.NotifyActivity: +400ms
+12-29 06:38:17.045   493   777 I ActivityManager: Force stopping ua.svitlo.widget appid=10167 user=0: from pid 7491
+12-29 06:38:17.046   493   777 I ActivityManager: Killing 7446:ua.svitlo.widget/u0a167 (adj 0): stop ua.svitlo.widget due to from pid 7491
+12-29 06:38:17.050   493   777 W ActivityTaskManager: Force removing ActivityRecord{c966b44 u0 ua.svitlo.widget/.NotifyActivity t33 f}}: app died, no saved state
+12-29 06:38:17.050   493   582 W InputDispatcher: channel 'c3fdc22 ua.svitlo.widget/ua.svitlo.widget.NotifyActivity (server)' ~ Consumer closed input channel or an error occurred.  events=0x9
+12-29 06:38:17.050   493   582 E InputDispatcher: channel 'c3fdc22 ua.svitlo.widget/ua.svitlo.widget.NotifyActivity (server)' ~ Channel is unrecoverably broken and will be disposed!
+12-29 06:38:17.056   493   777 W InputDispatcher: Attempted to unregister already unregistered input channel 'c3fdc22 ua.svitlo.widget/ua.svitlo.widget.NotifyActivity (server)'
+12-29 06:38:17.312   493   777 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.NotifyActivity (has extras)} from uid 2000
+12-29 06:38:17.335   493   535 I ActivityManager: Start proc 7499:ua.svitlo.widget/u0a167 for pre-top-activity {ua.svitlo.widget/ua.svitlo.widget.NotifyActivity}
+12-29 06:38:17.337  7499  7499 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:38:17.362  7499  7499 I SvitloNotify: fcm ok
+12-29 06:38:17.372  7499  7499 I SvitloNotify: skip sched 6.1: черга не вибрана
+12-29 06:38:17.714   493   533 D ArtManagerInternalImpl: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.NotifyActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-29 06:38:17.714   493   533 I ActivityTaskManager: Displayed ua.svitlo.widget/.NotifyActivity: +390ms
+12-29 06:38:19.736   493  1753 I ActivityManager: Force stopping ua.svitlo.widget appid=10167 user=0: from pid 7540
+12-29 06:38:19.737   493  1753 I ActivityManager: Killing 7499:ua.svitlo.widget/u0a167 (adj 0): stop ua.svitlo.widget due to from pid 7540
+12-29 06:38:19.737   493  1753 W ActivityTaskManager: Force removing ActivityRecord{72a3648 u0 ua.svitlo.widget/.NotifyActivity t34 f}}: app died, no saved state
+12-29 06:38:19.995   493  1753 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.NotifyActivity (has extras)} from uid 2000
+12-29 06:38:20.019   493   535 I ActivityManager: Start proc 7548:ua.svitlo.widget/u0a167 for pre-top-activity {ua.svitlo.widget/ua.svitlo.widget.NotifyActivity}
+12-29 06:38:20.021  7548  7548 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:38:20.052  7548  7548 I SvitloNotify: fcm ok
+12-29 06:38:20.058  7548  7548 I SvitloNotify: skip sched 3.2: графік вимкнено
+12-29 06:38:20.380   493   533 D ArtManagerInternalImpl: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.NotifyActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-29 06:38:20.384   493   533 I ActivityTaskManager: Displayed ua.svitlo.widget/.NotifyActivity: +384ms
+12-29 06:38:24.071   493  3542 I ActivityManager: Force stopping ua.svitlo.widget appid=10167 user=0: from pid 7611
+12-29 06:38:24.071   493  3542 I ActivityManager: Killing 7548:ua.svitlo.widget/u0a167 (adj 900): stop ua.svitlo.widget due to from pid 7611
+12-29 06:38:24.323   493  3542 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.CompareActivity (has extras)} from uid 2000
+12-29 06:38:24.344   493   535 I ActivityManager: Start proc 7619:ua.svitlo.widget/u0a167 for pre-top-activity {ua.svitlo.widget/ua.svitlo.widget.CompareActivity}
+12-29 06:38:24.346  7619  7619 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:38:24.373  7619  7619 I SvitloCompare: compare d0 [3.2, 6.1] segs 6 alloff 0 known 2 ops 1 bars new
+12-29 06:38:24.750   493   533 D ArtManagerInternalImpl: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.CompareActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-29 06:38:24.754   493   533 I ActivityTaskManager: Displayed ua.svitlo.widget/.CompareActivity: +425ms
+12-29 06:38:27.849   493  1822 I ActivityManager: Force stopping ua.svitlo.widget appid=10167 user=0: from pid 7663
+12-29 06:38:27.849   493  1822 I ActivityManager: Killing 7619:ua.svitlo.widget/u0a167 (adj 0): stop ua.svitlo.widget due to from pid 7663
+12-29 06:38:27.850   493  1822 W ActivityTaskManager: Force removing ActivityRecord{70fde19 u0 ua.svitlo.widget/.CompareActivity t36 f}}: app died, no saved state
+12-29 06:38:28.107   493  1822 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.CompareActivity (has extras)} from uid 2000
+12-29 06:38:28.125   493   535 I ActivityManager: Start proc 7672:ua.svitlo.widget/u0a167 for pre-top-activity {ua.svitlo.widget/ua.svitlo.widget.CompareActivity}
+12-29 06:38:28.129  7672  7672 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:38:28.167  7672  7672 I SvitloCompare: compare d1 [3.2, 6.1] segs 4 alloff 0 known 2 ops 1 bars new
+12-29 06:38:28.466   493   533 D ArtManagerInternalImpl: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.CompareActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-29 06:38:28.467   493   533 I ActivityTaskManager: Displayed ua.svitlo.widget/.CompareActivity: +359ms
+12-29 06:38:31.593   493  1714 I ActivityManager: Force stopping ua.svitlo.widget appid=10167 user=0: from pid 7716
+12-29 06:38:31.593   493  1714 I ActivityManager: Killing 7672:ua.svitlo.widget/u0a167 (adj 0): stop ua.svitlo.widget due to from pid 7716
+12-29 06:38:31.593   493  1714 W ActivityTaskManager: Force removing ActivityRecord{783cd0a u0 ua.svitlo.widget/.CompareActivity t37 f}}: app died, no saved state
+12-29 06:38:31.848   493  1714 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.CompareActivity (has extras)} from uid 2000
+12-29 06:38:31.865   493   535 I ActivityManager: Start proc 7724:ua.svitlo.widget/u0a167 for pre-top-activity {ua.svitlo.widget/ua.svitlo.widget.CompareActivity}
+12-29 06:38:31.868  7724  7724 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:38:31.911  7724  7724 I SvitloCompare: compare d0 [2.1, 6.1] segs 3 alloff 1 known 2 ops 0 bars new
+12-29 06:38:32.225   493   533 D ArtManagerInternalImpl: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.CompareActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-29 06:38:32.231   493   533 I ActivityTaskManager: Displayed ua.svitlo.widget/.CompareActivity: +372ms
+12-29 06:38:35.319   493  2360 I ActivityManager: Force stopping ua.svitlo.widget appid=10167 user=0: from pid 7769
+12-29 06:38:35.319   493  2360 I ActivityManager: Killing 7724:ua.svitlo.widget/u0a167 (adj 0): stop ua.svitlo.widget due to from pid 7769
+12-29 06:38:35.320   493  2360 W ActivityTaskManager: Force removing ActivityRecord{852a3f6 u0 ua.svitlo.widget/.CompareActivity t38 f}}: app died, no saved state
+12-29 06:38:35.580   493  2360 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.CompareActivity (has extras)} from uid 2000
+12-29 06:38:35.587   493   535 I ActivityManager: Start proc 7777:ua.svitlo.widget/u0a167 for pre-top-activity {ua.svitlo.widget/ua.svitlo.widget.CompareActivity}
+12-29 06:38:35.609  7777  7777 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:38:35.634  7777  7777 I SvitloCompare: compare d1 [2.1, 6.1] segs 1 alloff 0 known 1 ops 1 bars new
+12-29 06:38:35.968   493   533 D ArtManagerInternalImpl: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.CompareActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-29 06:38:35.971   493   533 I ActivityTaskManager: Displayed ua.svitlo.widget/.CompareActivity: +386ms
+12-29 06:38:40.562   493  2360 I ActivityManager: Force stopping ua.svitlo.widget appid=10167 user=0: from pid 7835
+12-29 06:38:40.563   493  2360 I ActivityManager: Killing 7777:ua.svitlo.widget/u0a167 (adj 900): stop ua.svitlo.widget due to from pid 7835
+12-29 06:38:40.584   423  7773 I iorapd  : Perfetto TraceBuffer saved to file: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.CompareActivity/raw_traces/1798526320584424552.perfetto_trace.pb
+12-29 06:38:40.819   493  2360 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.MainActivity (has extras)} from uid 2000
+12-29 06:38:40.843  7843  7843 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:38:40.844   493   535 I ActivityManager: Start proc 7843:ua.svitlo.widget/u0a167 for pre-top-activity {ua.svitlo.widget/ua.svitlo.widget.MainActivity}
+12-29 06:38:40.869  7843  7843 I a.svitlo.widge: The ClassLoaderContext is a special shared library.
+12-29 06:38:40.872  7843  7843 I a.svitlo.widge: The ClassLoaderContext is a special shared library.
+12-29 06:38:40.888  7843  7843 I TetheringManager: registerTetheringEventCallback:ua.svitlo.widget
+12-29 06:38:40.913   493   535 I ActivityManager: Start proc 7890:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i3 for  {ua.svitlo.widget/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 06:38:40.929   493  1902 D ConnectivityService: requestNetwork for uid/pid:10167/7843 NetworkRequest [ TRACK_DEFAULT id=49, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ]
+12-29 06:38:40.929   493   634 D WifiNetworkFactory: got request NetworkRequest [ TRACK_DEFAULT id=49, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] with score 60 and providerId 3
+12-29 06:38:40.929   493   634 D UntrustedWifiNetworkFactory: got request NetworkRequest [ TRACK_DEFAULT id=49, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] with score 60 and providerId 3
+12-29 06:38:40.929  1002  1002 D PhoneSwitcherNetworkRequstListener: got request NetworkRequest [ TRACK_DEFAULT id=49, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] with score 60 and providerId 3
+12-29 06:38:40.944  7843  7843 I SvitloNotify: topics [news, w_3.2, q_3.2]
+12-29 06:38:41.266   493   533 D ArtManagerInternalImpl: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-29 06:38:41.266   493   533 I ActivityTaskManager: Displayed ua.svitlo.widget/.MainActivity: +441ms
+12-29 06:38:41.440  7843  7944 I SvitloMain: bars old
+12-29 06:38:42.967  7843  7843 I SvitloMain: web_y 95 statusbar 24 OK
+12-29 06:38:47.312   493  2360 I ActivityManager: Force stopping ua.svitlo.widget appid=10167 user=0: from pid 7958
+12-29 06:38:47.313   493  2360 I ActivityManager: Killing 7843:ua.svitlo.widget/u0a167 (adj 0): stop ua.svitlo.widget due to from pid 7958
+12-29 06:38:47.314   493  2360 W ActivityTaskManager: Force removing ActivityRecord{cf184be u0 ua.svitlo.widget/.MainActivity t40 f}}: app died, no saved state
+12-29 06:38:47.335   493  1819 D ConnectivityService: ConnectivityService NetworkRequestInfo binderDied(NetworkRequest [ TRACK_DEFAULT id=49, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ], android.os.BinderProxy@ad7feac)
+12-29 06:38:47.335   493  1819 D ConnectivityService: ConnectivityService NetworkRequestInfo binderDied(NetworkRequest [ LISTEN id=50, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&FOREGROUND Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ], android.os.BinderProxy@2980775)
+12-29 06:38:47.336   493   638 D ConnectivityService: releasing NetworkRequest [ TRACK_DEFAULT id=49, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] (release request)
+12-29 06:38:47.569   493  2360 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.CompareActivity (has extras)} from uid 2000
+12-29 06:38:47.597   493   535 I ActivityManager: Start proc 7967:ua.svitlo.widget/u0a167 for pre-top-activity {ua.svitlo.widget/ua.svitlo.widget.CompareActivity}
+12-29 06:38:47.600  7967  7967 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:38:47.636  7967  7967 I SvitloCompare: compare d0 [3.2, 6.1] segs 6 alloff 0 known 2 ops 1 bars old
+12-29 06:38:47.945   493   533 D ArtManagerInternalImpl: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.CompareActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-29 06:38:47.946   493   533 I ActivityTaskManager: Displayed ua.svitlo.widget/.CompareActivity: +369ms
+12-29 06:38:54.643   493  3515 I ActivityManager: Force stopping ua.svitlo.widget appid=10167 user=0: from pid 8033
+12-29 06:38:54.643   493  3515 I ActivityManager: Killing 7967:ua.svitlo.widget/u0a167 (adj 700): stop ua.svitlo.widget due to from pid 8033
+12-29 06:38:54.643   493  3515 W ActivityTaskManager: Force removing ActivityRecord{65cdb28 u0 ua.svitlo.widget/.CompareActivity t41 f}}: app died, no saved state
+12-29 06:38:54.897   493  3515 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.MainActivity (has extras)} from uid 2000
+12-29 06:38:54.927   493   535 I ActivityManager: Start proc 8041:ua.svitlo.widget/u0a167 for pre-top-activity {ua.svitlo.widget/ua.svitlo.widget.MainActivity}
+12-29 06:38:54.930  8041  8041 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:38:54.963  8041  8041 I a.svitlo.widge: The ClassLoaderContext is a special shared library.
+12-29 06:38:54.964  8041  8041 I a.svitlo.widge: The ClassLoaderContext is a special shared library.
+12-29 06:38:54.978  8041  8041 I TetheringManager: registerTetheringEventCallback:ua.svitlo.widget
+12-29 06:38:54.996   493   535 I ActivityManager: Start proc 8082:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i4 for  {ua.svitlo.widget/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 06:38:55.009   493   522 D ConnectivityService: requestNetwork for uid/pid:10167/8041 NetworkRequest [ TRACK_DEFAULT id=51, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ]
+12-29 06:38:55.010   493   634 D WifiNetworkFactory: got request NetworkRequest [ TRACK_DEFAULT id=51, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] with score 60 and providerId 3
+12-29 06:38:55.010   493   634 D UntrustedWifiNetworkFactory: got request NetworkRequest [ TRACK_DEFAULT id=51, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] with score 60 and providerId 3
+12-29 06:38:55.010  1002  1002 D PhoneSwitcherNetworkRequstListener: got request NetworkRequest [ TRACK_DEFAULT id=51, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] with score 60 and providerId 3
+12-29 06:38:55.020  8041  8041 I SvitloNotify: topics [news, w_3.2, q_3.2]
+12-29 06:38:55.403   493   533 D ArtManagerInternalImpl: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-29 06:38:55.404   493   533 I ActivityTaskManager: Displayed ua.svitlo.widget/.MainActivity: +481ms
+12-29 06:38:55.561  8041  8141 I SvitloMain: bars new
+12-29 06:38:57.059  8041  8041 I SvitloMain: web_y 95 statusbar 24 OK
+12-29 06:38:59.902   423  8037 I iorapd  : Perfetto TraceBuffer saved to file: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.MainActivity/raw_traces/1798526339902610966.perfetto_trace.pb
+12-29 06:39:01.411   493   522 I ActivityManager: Force stopping ua.svitlo.widget appid=10167 user=0: from pid 8149
+12-29 06:39:01.411   493   522 I ActivityManager: Killing 8041:ua.svitlo.widget/u0a167 (adj 0): stop ua.svitlo.widget due to from pid 8149
+12-29 06:39:01.416   493   522 W ActivityTaskManager: Force removing ActivityRecord{3496489 u0 ua.svitlo.widget/.MainActivity t42 f}}: app died, no saved state
+12-29 06:39:01.419   493  3515 D ConnectivityService: ConnectivityService NetworkRequestInfo binderDied(NetworkRequest [ TRACK_DEFAULT id=51, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ], android.os.BinderProxy@3d238d2)
+12-29 06:39:01.419   493  3515 D ConnectivityService: ConnectivityService NetworkRequestInfo binderDied(NetworkRequest [ LISTEN id=52, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&FOREGROUND Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ], android.os.BinderProxy@23e5da3)
+12-29 06:39:01.419   493   638 D ConnectivityService: releasing NetworkRequest [ TRACK_DEFAULT id=51, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] (release request)
+12-29 06:39:01.681   493   522 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.CompareActivity (has extras)} from uid 2000
+12-29 06:39:01.705   493   535 I ActivityManager: Start proc 8158:ua.svitlo.widget/u0a167 for pre-top-activity {ua.svitlo.widget/ua.svitlo.widget.CompareActivity}
+12-29 06:39:01.711  8158  8158 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:39:01.743  8158  8158 I SvitloCompare: compare d0 [3.2, 6.1] segs 6 alloff 0 known 2 ops 1 bars new
+12-29 06:39:02.064   493   533 D ArtManagerInternalImpl: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.CompareActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-29 06:39:02.068   493   533 I ActivityTaskManager: Displayed ua.svitlo.widget/.CompareActivity: +371ms
+12-29 06:39:06.685   423  8154 I iorapd  : Perfetto TraceBuffer saved to file: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.CompareActivity/raw_traces/1798526346685176505.perfetto_trace.pb
+12-29 06:39:06.693   493  1715 I ActivityManager: Force stopping ua.svitlo.widget appid=10167 user=0: from pid 8218
+12-29 06:39:06.694   493  1715 I ActivityManager: Killing 8158:ua.svitlo.widget/u0a167 (adj 900): stop ua.svitlo.widget due to from pid 8218
+12-29 06:39:06.948   493  1715 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.MainActivity (has extras)} from uid 2000
+12-29 06:39:06.978   493   535 I ActivityManager: Start proc 8226:ua.svitlo.widget/u0a167 for pre-top-activity {ua.svitlo.widget/ua.svitlo.widget.MainActivity}
+12-29 06:39:06.980  8226  8226 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:39:07.004  8226  8226 I a.svitlo.widge: The ClassLoaderContext is a special shared library.
+12-29 06:39:07.006  8226  8226 I a.svitlo.widge: The ClassLoaderContext is a special shared library.
+12-29 06:39:07.028  8226  8226 I TetheringManager: registerTetheringEventCallback:ua.svitlo.widget
+12-29 06:39:07.060   493   535 I ActivityManager: Start proc 8275:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i5 for  {ua.svitlo.widget/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 06:39:07.067   493  1760 D ConnectivityService: requestNetwork for uid/pid:10167/8226 NetworkRequest [ TRACK_DEFAULT id=53, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ]
+12-29 06:39:07.067  1002  1002 D PhoneSwitcherNetworkRequstListener: got request NetworkRequest [ TRACK_DEFAULT id=53, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] with score 60 and providerId 3
+12-29 06:39:07.067   493   634 D WifiNetworkFactory: got request NetworkRequest [ TRACK_DEFAULT id=53, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] with score 60 and providerId 3
+12-29 06:39:07.067   493   634 D UntrustedWifiNetworkFactory: got request NetworkRequest [ TRACK_DEFAULT id=53, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] with score 60 and providerId 3
+12-29 06:39:07.081  8226  8226 I SvitloNotify: topics [news, w_3.2, q_3.2]
+12-29 06:39:07.386   493   533 D ArtManagerInternalImpl: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-29 06:39:07.391   493   533 I ActivityTaskManager: Displayed ua.svitlo.widget/.MainActivity: +437ms
+12-29 06:39:07.577  8226  8325 I SvitloNotify: topics [news, w_3.2, w_6.1, q_3.2, q_6.1]
+12-29 06:39:07.577  8226  8325 I SvitloMain: notify save [3.2, 6.1] warn true sched false
+12-29 06:39:09.104  8226  8226 I SvitloMain: web_y 95 statusbar 24 OK
+12-29 06:39:11.951   423  8222 I iorapd  : Perfetto TraceBuffer saved to file: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.MainActivity/raw_traces/1798526351950902596.perfetto_trace.pb
+12-29 06:39:13.466   493  1822 I ActivityManager: Force stopping ua.svitlo.widget appid=10167 user=0: from pid 8345
+12-29 06:39:13.466   493  1822 I ActivityManager: Killing 8226:ua.svitlo.widget/u0a167 (adj 0): stop ua.svitlo.widget due to from pid 8345
+12-29 06:39:13.467   493  1822 W ActivityTaskManager: Force removing ActivityRecord{43fb255 u0 ua.svitlo.widget/.MainActivity t44 f}}: app died, no saved state
+12-29 06:39:13.486   493  1022 D ConnectivityService: ConnectivityService NetworkRequestInfo binderDied(NetworkRequest [ TRACK_DEFAULT id=53, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ], android.os.BinderProxy@f3cab5e)
+12-29 06:39:13.486   493  1022 D ConnectivityService: ConnectivityService NetworkRequestInfo binderDied(NetworkRequest [ LISTEN id=54, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&FOREGROUND Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ], android.os.BinderProxy@1bfcb3f)
+12-29 06:39:13.488   493   638 D ConnectivityService: releasing NetworkRequest [ TRACK_DEFAULT id=53, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] (release request)
+12-29 06:39:13.723   493  1822 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.MainActivity (has extras)} from uid 2000
+12-29 06:39:13.758   493   535 I ActivityManager: Start proc 8358:ua.svitlo.widget/u0a167 for pre-top-activity {ua.svitlo.widget/ua.svitlo.widget.MainActivity}
+12-29 06:39:13.760  8358  8358 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:39:13.785  8358  8358 I a.svitlo.widge: The ClassLoaderContext is a special shared library.
+12-29 06:39:13.786  8358  8358 I a.svitlo.widge: The ClassLoaderContext is a special shared library.
+12-29 06:39:13.805  8358  8358 I TetheringManager: registerTetheringEventCallback:ua.svitlo.widget
+12-29 06:39:13.831   493   535 I ActivityManager: Start proc 8403:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i6 for  {ua.svitlo.widget/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 06:39:13.846   493   523 D ConnectivityService: requestNetwork for uid/pid:10167/8358 NetworkRequest [ TRACK_DEFAULT id=55, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ]
+12-29 06:39:13.847  1002  1002 D PhoneSwitcherNetworkRequstListener: got request NetworkRequest [ TRACK_DEFAULT id=55, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] with score 60 and providerId 3
+12-29 06:39:13.847   493   634 D WifiNetworkFactory: got request NetworkRequest [ TRACK_DEFAULT id=55, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] with score 60 and providerId 3
+12-29 06:39:13.847   493   634 D UntrustedWifiNetworkFactory: got request NetworkRequest [ TRACK_DEFAULT id=55, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] with score 60 and providerId 3
+12-29 06:39:13.859  8358  8358 I SvitloNotify: topics [news, w_3.2, w_6.1, q_3.2, q_6.1]
+12-29 06:39:14.031   493   533 D ArtManagerInternalImpl: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-29 06:39:14.031   493   533 I ActivityTaskManager: Displayed ua.svitlo.widget/.MainActivity: +308ms
+12-29 06:39:15.882  8358  8358 I SvitloMain: web_y 95 statusbar 24 OK
+12-29 06:39:18.728   423  8354 I iorapd  : Perfetto TraceBuffer saved to file: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.MainActivity/raw_traces/1798526358727916061.perfetto_trace.pb
+12-29 06:39:19.083   493   523 I ActivityManager: Force stopping ua.svitlo.widget appid=10167 user=0: from pid 8470
+12-29 06:39:19.084   493   523 I ActivityManager: Killing 8358:ua.svitlo.widget/u0a167 (adj 0): stop ua.svitlo.widget due to from pid 8470
+12-29 06:39:19.088   493   523 W ActivityTaskManager: Force removing ActivityRecord{10906a5 u0 ua.svitlo.widget/.MainActivity t45 f}}: app died, no saved state
+12-29 06:39:19.099   493   627 D ConnectivityService: ConnectivityService NetworkRequestInfo binderDied(NetworkRequest [ TRACK_DEFAULT id=55, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ], android.os.BinderProxy@de1837b)
+12-29 06:39:19.099   493   627 D ConnectivityService: ConnectivityService NetworkRequestInfo binderDied(NetworkRequest [ LISTEN id=56, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&FOREGROUND Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ], android.os.BinderProxy@b36a598)
+12-29 06:39:19.102   493   638 D ConnectivityService: releasing NetworkRequest [ TRACK_DEFAULT id=55, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] (release request)
+12-29 06:39:19.349   493   523 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ua.svitlo.widget/.MainActivity (has extras)} from uid 2000
+12-29 06:39:19.366   493   535 I ActivityManager: Start proc 8479:ua.svitlo.widget/u0a167 for pre-top-activity {ua.svitlo.widget/ua.svitlo.widget.MainActivity}
+12-29 06:39:19.367  8479  8479 W a.svitlo.widge: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 06:39:19.397  8479  8479 I a.svitlo.widge: The ClassLoaderContext is a special shared library.
+12-29 06:39:19.401  8479  8479 I a.svitlo.widge: The ClassLoaderContext is a special shared library.
+12-29 06:39:19.414  8479  8479 I TetheringManager: registerTetheringEventCallback:ua.svitlo.widget
+12-29 06:39:19.436   493   535 I ActivityManager: Start proc 8525:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i7 for  {ua.svitlo.widget/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 06:39:19.447   493   779 D ConnectivityService: requestNetwork for uid/pid:10167/8479 NetworkRequest [ TRACK_DEFAULT id=57, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ]
+12-29 06:39:19.447   493   634 D WifiNetworkFactory: got request NetworkRequest [ TRACK_DEFAULT id=57, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] with score 60 and providerId 3
+12-29 06:39:19.447   493   634 D UntrustedWifiNetworkFactory: got request NetworkRequest [ TRACK_DEFAULT id=57, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] with score 60 and providerId 3
+12-29 06:39:19.447  1002  1002 D PhoneSwitcherNetworkRequstListener: got request NetworkRequest [ TRACK_DEFAULT id=57, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: ua.svitlo.widget] ] with score 60 and providerId 3
+12-29 06:39:19.456  8479  8479 I SvitloNotify: topics [news, w_3.2, w_6.1, q_3.2, q_6.1]
+12-29 06:39:19.601   493   533 D ArtManagerInternalImpl: /data/misc/iorapd/ua.svitlo.widget/145/ua.svitlo.widget.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-29 06:39:19.601   493   533 I ActivityTaskManager: Displayed ua.svitlo.widget/.MainActivity: +250ms
+12-29 06:39:19.776  8479  8479 I SvitloMain: addWidget pin
+12-29 06:39:19.780  8479  8578 I SvitloMain: refresh widget
+12-29 06:39:19.810  8479  8580 I SvitloMain: refresh widget ok
+12-29 06:39:21.465  8479  8479 I SvitloMain: web_y 95 statusbar 24 OK
