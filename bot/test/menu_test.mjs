@@ -2,7 +2,7 @@
 // Натискає ВСІ кнопки в чотирьох станах людини; перевіряє, що старі кнопки, команди й слова працюють.
 // Telegram і основний бот — підставні. Запуск: node bot/test/menu_test.mjs
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 let NOW = Date.parse("2026-11-17T15:30:00+02:00"); Date.now = () => NOW;
 const { default: bot } = await import(new URL('../worker.js', import.meta.url));
 const db = new DatabaseSync(':memory:');
@@ -13,10 +13,10 @@ const FAKE = { v: 1, today: "17.11.2026", tomorrow: "18.11.2026", kyiv_offset_mi
   { name: "3.2", state: "on", since: NOW - 7200000, today: [["08:00", "14:00"], ["20:00", "24:00"]], tomorrow: [["00:00", "04:00"]] },
   { name: "4.1", state: "unknown", since: null, today: null, tomorrow: null },
   { name: "6.1", state: "off", since: NOW - 3 * 3600000, today: [["12:00", "18:00"]], tomorrow: [] }] };
-const Q = n => FAKE.queues.find(q => q.name === n), log = [];
+const Q = n => FAKE.queues.find(q => q.name === n), log = []; let FAIL = null;
 globalThis.fetch = async (u, o = {}) => { u = String(u);
   if (u === "https://main.test/api/status") return new Response(JSON.stringify({ ...FAKE, now: NOW }));
-  if (u.includes("api.telegram.org/botPUB")) { const m = u.split("/").pop(), b = JSON.parse(o.body); log.push({ m, b }); return new Response(JSON.stringify({ ok: true, result: { message_id: 1, username: "x" } })); }
+  if (u.includes("api.telegram.org/botPUB")) { const m = u.split("/").pop(), b = JSON.parse(o.body); log.push({ m, b }); if (FAIL && FAIL.test(m)) return new Response(JSON.stringify({ ok: false, error_code: 400, description: "x" })); return new Response(JSON.stringify({ ok: true, result: { message_id: 1, username: "x" } })); }
   throw new Error("тест не має ходити в інтернет: " + u); };
 const env = { DB, BOT_TOKEN: "PUB:abc", MAIN_URL: "https://main.test" }, errs = [];
 const chk = (n, c, x = "") => { console.log((c ? "✅" : "❌") + " " + n + (x !== "" && !c ? " | " + String(x).slice(0, 400) : "")); if (!c) errs.push(n); };
@@ -33,14 +33,15 @@ const put = (c, mine, subs, p = {}) => { for (const t of ["myq", "subs", "pref",
   for (const q of mine) db.prepare("INSERT INTO myq VALUES(?,?)").run(c, q); for (const q of subs) db.prepare("INSERT INTO subs VALUES(?,?)").run(c, q);
   for (const [k, v] of Object.entries({ ui: "3", ...p })) db.prepare("INSERT INTO pref VALUES(?,?,?)").run(c, k, v); };
 const text = L => (L.filter(x => /sendMessage|editMessageText/.test(x.m)).pop() || { b: { text: "" } }).b.text;
+const SHOW = /sendMessage|editMessageText|sendPhoto|editMessageMedia/, body = x => x.b.text ?? x.b.caption ?? x.b.media.caption;
 const okHtml = t => t.length <= 4096 && ["b", "i"].every(g => t.split(`<${g}>`).length === t.split(`</${g}>`).length);
 
 // 1. усі кнопки в усіх станах людини
 const STATES = { "ще нічого не обрано": [[], []], "черги є, сповіщень немає": [["3.2", "6.1"], []], "сповіщення про мої черги": [["3.2", "6.1"], ["3.2", "6.1"]], "сповіщення про інші черги": [["3.2"], ["4.1"]] };
 const BOTTOM = ["💡 Світло", "🗓 Перетини", "🗺 Мапа", "🔔 Сповіщення"], seen = new Set(), urls = new Set(), bad = [];
 for (const [nm, [mine, subs]] of Object.entries(STATES)) {
-  const todo = [], here = new Set(), take = (L, from) => { const v = L.filter(x => /sendMessage|editMessageText/.test(x.m)).pop();
-    if (!v || !okHtml(v.b.text)) return bad.push(nm + ": " + from + " — немає відповіді або ламана розмітка");
+  const todo = [], here = new Set(), take = (L, from) => { const v = L.filter(x => SHOW.test(x.m)).pop(); if (from === "hx" && L.some(x => x.m === "deleteMessage")) return;
+    if (!v || !okHtml(body(v))) return bad.push(nm + ": " + from + " — немає відповіді або ламана розмітка");
     for (const k of kb(v)) { if (k.url) urls.add(k.url); else if (!here.has(k.callback_data)) { here.add(k.callback_data); seen.add(k.callback_data); todo.push(k.callback_data); } } };
   for (const t of BOTTOM) { put(1, mine, subs); take(await msg(1, t), t); }
   while (todo.length) { const d = todo.shift(); put(1, mine, subs); const L = await press(1, d), a = L.filter(x => x.m === "answerCallbackQuery");
@@ -51,6 +52,15 @@ chk(`натиснуто всі кнопки (${seen.size} різних) — ко
 const src = readFileSync(new URL('../worker.js', import.meta.url), "utf8"), inCode = [...new Set([...src.matchAll(/callback_data: "([a-z]+(?::[a-z0-9])?)"/g)].map(m => m[1]))], pre = [...src.matchAll(/grid\(S, \w+, "(\w+:)"\)/g)].map(m => m[1]);
 chk("кожна кнопка з коду досяжна з чотирьох розділів", inCode.length > 12 && inCode.every(d => seen.has(d)) && pre.length === 3 && pre.every(p => [...seen].some(d => d.startsWith(p))), inCode.filter(d => !seen.has(d)).join() + " / " + pre.join());
 chk("мапа й сайт — за посиланнями", urls.has("https://map.test/") && urls.has("https://site.test/"), [...urls].join());
+
+// 1а. підказки з малюнками
+{ const IDS = ["menu", "light", "over", "map", "bell"], H = []; for (const k of IDS) H.push((await press(1, "h:" + k)).find(x => x.m === "sendPhoto"));
+  const file = x => String(x && x.b.photo).match(/\/main\/(bot\/hints\/\w+\.png)/)?.[1];
+  chk("підказки: у кожної є картинка в репозиторії й пояснення до 1024 знаків", H.every(x => x && existsSync(new URL("../../" + file(x), import.meta.url)) && x.b.caption.length > 60 && x.b.caption.length < 1024 && okHtml(x.b.caption)), H.map(x => file(x)).join());
+  const g = await press(1, "hg:map"); chk("…◀️ ▶️ гортають те саме повідомлення, по колу", g.some(x => x.m === "editMessageMedia" && x.b.message_id === 7) && !g.some(x => x.m === "sendPhoto") && kb(H[4])[2].callback_data === "hg:menu" && kb(H[0])[0].callback_data === "hg:bell");
+  const l = await msg(1, "/help"); chk("…/help: довідка з кнопками меню і підказка", l.some(x => x.m === "sendMessage" && x.b.reply_markup.keyboard) && l.some(x => x.m === "sendPhoto"));
+  FAIL = /sendPhoto|editMessageMedia/; const z = await press(1, "hg:bell"); FAIL = null; chk("…картинка не дійшла — той самий текст", z.some(x => x.m === "sendMessage" && /За 10 хвилин/.test(x.b.text)));
+  chk("…невідома підказка — лише відповідь на натискання", (await press(1, "h:toString")).every(x => x.m === "answerCallbackQuery")); }
 
 // 2. старе працює: кнопки з давніх повідомлень, кнопки внизу екрана, команди
 const old = { st: "💡 <b>Світло", r: "💡 <b>Світло", "e:3.2": "💡 <b>Світло", "g:0": "📅 <b>Сьогодні", "g:1": "📅 <b>Завтра", q: "⭐ <b>Мої черги", "qq:1.1": "⭐ <b>Мої черги", qd: "💡 <b>Світло", x: "🗓 <b>Перетини", "xq:1.1": "🗓 <b>Перетини", "xr:0": "Перетини на сьогодні", "xr:1": "Перетини на завтра", n: "🔔 <b>Сповіщення", na: "🔔 <b>Сповіщення", "nq:1.1": "Черги для сповіщень", nw: "🔔 <b>Сповіщення", ns: "🔔 <b>Сповіщення", nd: "🔔 <b>Сповіщення" };

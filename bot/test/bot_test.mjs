@@ -92,7 +92,7 @@ L=await tgp(555,"💡 Світло"); m=last(L,"sendMessage"); chk("«💡 Св�
 L=await cbk(555,"st"); chk("🔄 — оновлено в тому самому повідомленні, підказка з часом", L.some(x=>x.m==="editMessageText" && x.b.message_id===900) && L.some(x=>x.m==="answerCallbackQuery" && /дані на/.test(x.b.text)));
 // ── перетини
 L=await tgp(555,"🗓 Перетини"); m=last(L,"sendMessage");
-chk("«🗓 Перетини» — одразу коротко про мої черги: коли світло є в обох; на завтра в 6.1 графіка ще немає", m && m.b.text==="🗓 <b>Перетини: 3.2 і 6.1</b>\n\n📅 <b>Сьогодні</b>, 17.11 — світло є в обох:\n🟡 00:00 – 08:00\n🟡 18:00 – 20:00\n\n📅 <b>Завтра</b>, 18.11 — світло є в 3.2:\n🟡 04:00 – 24:00\n<i>Без графіка: 6.1</i>" && kbOf(m).map(k=>k.callback_data).join()==="xr:0,xr:1,x", oneLine(m));
+chk("«🗓 Перетини» — одразу коротко про мої черги: коли світло є в обох; на завтра в 6.1 графіка ще немає", m && m.b.text==="🗓 <b>Перетини: 3.2 і 6.1</b>\n\n📅 <b>Сьогодні</b>, 17.11 — світло є в обох:\n🟡 00:00 – 08:00\n🟡 18:00 – 20:00\n\n📅 <b>Завтра</b>, 18.11 — світло є в 3.2:\n🟡 04:00 – 24:00\n<i>Без графіка: 6.1</i>" && kbOf(m).map(k=>k.callback_data).join()==="xr:0,xr:1,x,h:over", oneLine(m));
 L=await cbk(555,"x"); m=last(L);
 chk("…«✏️ Змінити черги» — вибір черг (мої вже позначені) і «Показати»", m && kbOf(m).some(k=>k.text==="✅ 3.2") && kbOf(m).some(k=>k.text==="✅ 6.1") && kbOf(m).some(k=>k.text==="▫️ 1.1") && kbOf(m).some(k=>k.callback_data==="c"), oneLine(m));
 L=await cbk(555,"xq:1.1"); e=last(L); chk("…додав 1.1", e && kbOf(e).some(k=>k.text==="✅ 1.1") && e.b.text.includes("Обрано: 1.1, 3.2, 6.1"), oneLine(e));
