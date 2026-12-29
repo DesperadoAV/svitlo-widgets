@@ -82,21 +82,14 @@ final class Data {
     }
     /** Що триває зараз (m — хвилина доби) або null. */
     static Op opNow(Op[] l, int m) { for (Op o : l) if (o.a <= m && m < o.b) return o; return null; }
-    /** «🔴 04:20–06:20 оперативні перемикання»; full = false — лише години: «🔴 04:20–06:20». */
-    static String opsList(Op[] l, boolean full) {
+    /** «🔴 04:20–06:20 оперативні перемикання» — для «Перетинів»; у віджеті роботи видно лише червоним на смужці (власник, 28.12). */
+    static String opsList(Op[] l) {
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < l.length; i++) {
             b.append(b.length() == 0 ? "🔴 " : ", ").append(hm(l[i].a)).append("–").append(hm(l[i].b));
-            if (full && (i + 1 == l.length || !l[i + 1].t.equals(l[i].t))) b.append(" ").append(l[i].t);
+            if (i + 1 == l.length || !l[i + 1].t.equals(l[i].t)) b.append(" ").append(l[i].t);
         }
         return b.toString();
-    }
-    /** Рядок тексту s, а за ним — роботи червоним (лише години). */
-    static CharSequence withOps(String s, Op[] l) {
-        if (l.length == 0) return s;
-        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(s).append("  ");
-        part(b, opsList(l, false), RED);
-        return b;
     }
     private static Chg chg(JSONObject o) {
         if (o == null) return null;
@@ -107,11 +100,6 @@ final class Data {
             c.at = o.optLong("at", 0);
             return c.add.length + c.rem.length > 0 ? c : null;
         } catch (Exception e) { return null; }
-    }
-    private static void part(android.text.SpannableStringBuilder b, String t, int color) {
-        int s = b.length(); b.append(t);
-        b.setSpan(new android.text.style.ForegroundColorSpan(color), s, b.length(), 0);
-        b.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), s, b.length(), 0);
     }
     private static int min(String s) { String[] p = s.split(":"); return Integer.parseInt(p[0]) * 60 + Integer.parseInt(p[1]); }
 

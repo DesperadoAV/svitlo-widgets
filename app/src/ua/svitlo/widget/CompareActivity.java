@@ -200,7 +200,7 @@ public class CompareActivity extends Activity {
 
         // 🔴 роботи поза графіком: «🔴 04:20–06:20 оперативні перемикання — усі черги» (однакові — одним рядком)
         java.util.LinkedHashMap<String, List<String>> og = new java.util.LinkedHashMap<>();
-        for (Data.Q q : qs) { Data.Op[] l = dayOps(d, q, day); if (l.length == 0) continue; String k = Data.opsList(l, true); if (!og.containsKey(k)) og.put(k, new ArrayList<String>()); og.get(k).add(q.name); }
+        for (Data.Q q : qs) { Data.Op[] l = dayOps(d, q, day); if (l.length == 0) continue; String k = Data.opsList(l); if (!og.containsKey(k)) og.put(k, new ArrayList<String>()); og.get(k).add(q.name); }
         for (java.util.Map.Entry<String, List<String>> e : og.entrySet())
             Ui.text(this, out, e.getKey() + (qs.size() > 1 ? " — " + (e.getValue().size() == qs.size() ? "усі " + (sel.isEmpty() ? "" : "вибрані ") + "черги" : join(e.getValue())) : ""), 14, Data.RED, true).setPadding(Ui.dp(this, 4), Ui.dp(this, 8), 0, 0);
 

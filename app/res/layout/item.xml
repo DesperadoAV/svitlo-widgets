@@ -17,16 +17,10 @@
             android:orientation="vertical" android:visibility="gone">
             <TextView android:id="@+id/t1" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFE8EDF2"
                 android:textSize="12sp" android:layout_marginTop="2dp" android:singleLine="true" android:ellipsize="end" />
-            <ImageView android:id="@+id/b1" android:layout_width="match_parent" android:layout_height="18dp" android:scaleType="fitXY" android:layout_marginTop="2dp" />
-            <!-- 🔴 роботи поза графіком: «🔴 04:20–06:20 оперативні перемикання» (червоним) -->
-            <TextView android:id="@+id/o1" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFF6B6B"
-                android:textSize="11sp" android:textStyle="bold" android:singleLine="true" android:ellipsize="end" android:visibility="gone" />
+            <ImageView android:id="@+id/b1" android:layout_width="match_parent" android:layout_height="22dp" android:scaleType="fitXY" android:layout_marginTop="2dp" />
             <TextView android:id="@+id/t2" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFE8EDF2"
                 android:textSize="12sp" android:layout_marginTop="2dp" android:singleLine="true" android:ellipsize="end" />
-            <ImageView android:id="@+id/b2" android:layout_width="match_parent" android:layout_height="18dp" android:scaleType="fitXY" android:layout_marginTop="2dp" />
-            <!-- 🔴 роботи поза графіком: «🔴 04:20–06:20 оперативні перемикання» (червоним) -->
-            <TextView android:id="@+id/o2" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFF6B6B"
-                android:textSize="11sp" android:textStyle="bold" android:singleLine="true" android:ellipsize="end" android:visibility="gone" />
+            <ImageView android:id="@+id/b2" android:layout_width="match_parent" android:layout_height="22dp" android:scaleType="fitXY" android:layout_marginTop="2dp" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>
