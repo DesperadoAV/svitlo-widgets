@@ -51,7 +51,7 @@ public class NotifyActivity extends Activity {
         if (tq != null) Notify.setPrefs(this, new ArrayList<>(java.util.Arrays.asList(tq.split(","))), !getIntent().getBooleanExtra("test_noevent", false), true, !getIntent().getBooleanExtra("test_nosched", false));
         fill();
         if (getIntent().getBooleanExtra("test_notify", false)) test();
-        if (tp != null) { String[] a = tp.split("\\|", -1); if (a.length == 4) Notify.handle(this, a[0], a[1], a[2], a[3]); }
+        if (tp != null) { String[] a = tp.split("\\|", -1); if ("voltoff".equals(a[0])) Notify.voltOff(this); else if (a.length == 4) Notify.handle(this, a[0], a[1], a[2], a[3]); }
         String tu = getIntent().getStringExtra("test_update_push");          // тест: push «нова версія» — «номер|назва|адреса»
         if (tu != null) { String[] a = tu.split("\\|", -1); if (a.length == 3) Update.onPush(this, a[0], a[1], a[2]); }
     }

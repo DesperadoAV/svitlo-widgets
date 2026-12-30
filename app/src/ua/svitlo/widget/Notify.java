@@ -115,12 +115,18 @@ final class Notify {
         return true;
     }
 
+    static void voltOff(Context c) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.cancel("svitlo::v".hashCode());
+        Log.i(TAG, "volt off");
+    }
+
     @SuppressWarnings("deprecation")
     static void show(Context c, String kind, String q, String title, String body) {
         channels(c);
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
-        boolean w = "warn".equals(kind), s = "sched".equals(kind), nw = "news".equals(kind);
+        boolean w = "warn".equals(kind), s = "sched".equals(kind), v = "volt".equals(kind), nw = v || "news".equals(kind);   // volt — ⚠️ підвищена напруга: як оголошення, але окреме, щоб прибрати саме його
         int color = w || nw ? 0xFFF39C12 : s ? 0xFF3498DB : "lost".equals(kind) ? 0xFFE74C3C : 0xFF2ECC71;
         Intent open = s ? new Intent(c, CompareActivity.class).putExtra("queues", q).putExtra("day", title.contains("завтра") ? 1 : 0)   // графік — одразу на екран графіка/перетинів
                         : new Intent(c, MainActivity.class);
@@ -131,7 +137,7 @@ final class Notify {
             .setStyle(new Notification.BigTextStyle().bigText(body)).setAutoCancel(true).setContentIntent(pi)
             .setWhen(System.currentTimeMillis()).setShowWhen(true).setCategory(Notification.CATEGORY_EVENT);
         if (Build.VERSION.SDK_INT < 26) nb.setPriority(s ? Notification.PRIORITY_DEFAULT : Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
-        nm.notify(("svitlo:" + q + ":" + (w ? "w" : s ? "s" : nw ? "n" : "e")).hashCode(), nb.build());   // одна черга — одне сповіщення кожного виду (нове замінює старе)
+        nm.notify(("svitlo:" + q + ":" + (w ? "w" : s ? "s" : v ? "v" : nw ? "n" : "e")).hashCode(), nb.build());   // одна черга — одне сповіщення кожного виду (нове замінює старе)
         Log.i(TAG, "shown " + kind + " " + q + " | " + title);
     }
 }
