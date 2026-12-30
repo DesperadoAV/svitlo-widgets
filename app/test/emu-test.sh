@@ -74,10 +74,11 @@ stopapp; A shell "am start -W -n $PKG/.NotifyActivity --es test_update_push '999
 check "push «нова версія 1.1.9998» — сповіщення «📲 Нова версія застосунку»" "A logcat -d -s SvitloUpdate:I | grep -q 'notified 1.1.9998' && A shell dumpsys notification --noredact | grep -q 'Нова версія застосунку 1.1.9998'"
 stopapp; A shell "am start -W -n $PKG/.NotifyActivity --es test_queues 3.2 --es test_push 'news||News test|Planovi roboty'" >/dev/null 2>&1; sleep 2
 check "📢 оголошення — показано всім (без черги), окремий канал «Оголошення»" "A logcat -d -s SvitloNotify:I | grep -q 'shown news ' && A shell dumpsys notification --noredact | grep -q 'News test'"
-stopapp; A shell "am start -W -n $PKG/.NotifyActivity --es test_push 'volt||Volt test|284 V'" >/dev/null 2>&1; sleep 2
+# далі без stopapp: зупинка застосунку прибирає всі його сповіщення; -f 0x18000000 — нова копія екрана поруч
+A shell "am start -W -f 0x18000000 -n $PKG/.NotifyActivity --es test_push 'volt||Volt test|284 V'" >/dev/null 2>&1; sleep 2
 check "⚠️ підвищена напруга — показано всім, поруч з оголошенням" "A shell dumpsys notification --noredact | grep -q 'Volt test' && A shell dumpsys notification --noredact | grep -q 'News test'"
-stopapp; A shell "am start -W -n $PKG/.NotifyActivity --es test_push voltoff" >/dev/null 2>&1; sleep 2
-check "напруга в нормі — застосунок прибрав попередження" "A logcat -d -s SvitloNotify:I | grep -q 'volt off'"
+A shell "am start -W -f 0x18000000 -n $PKG/.NotifyActivity --es test_push voltoff" >/dev/null 2>&1; sleep 2
+check "напруга в нормі — попередження зникло, оголошення лишилось" "A logcat -d -s SvitloNotify:I | grep -q 'volt off' && ! A shell dumpsys notification --noredact | grep -q 'Volt test' && A shell dumpsys notification --noredact | grep -q 'News test'"
 A shell input keyevent 4; sleep 1
 # ↻ на головному екрані: поки оновлюється — крутиться, потім ✓
 A shell am start -S -W -n $PKG/.MainActivity --es data_url $T/status.json --es site_url $T/site --ez test_refresh true >/dev/null 2>&1; sleep 8
