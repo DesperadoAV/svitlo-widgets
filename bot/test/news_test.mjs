@@ -19,12 +19,12 @@ globalThis.fetch=async(u,o={})=>{ u=String(u); let b={}; try{b=JSON.parse(o.body
   if(u.startsWith("https://fcm.googleapis.com/v1/")){ fcm.push(b.message); return new Response("{}"); }
   if(u.startsWith("https://fcm.googleapis.com/fcm/send/")){ web.push(u); return new Response("",{status:201}); }
   if(u==="https://raw.githubusercontent.com/DesperadoAV/svitlo-widgets/app-build/latest.json"){ latestHits++; return new Response(JSON.stringify(LATEST)); }
-  if(u.includes("api.telegram.org/botPUB")){ tgl.push({m:u.split("/").pop(),b}); if (tgFail && u.endsWith("/"+tgFail)) return new Response(JSON.stringify({ok:false,error_code:429,description:"Too Many Requests"})); return new Response(JSON.stringify({ok:true,result:{message_id:++MID}})); }
+  if(u.includes("api.telegram.org/botPUB")){ tgl.push({m:u.split("/").pop(),b}); if (tgFail==="sendPhoto400" && u.endsWith("/sendPhoto")) return new Response(JSON.stringify({ok:false,error_code:400,description:"Bad Request: failed to get HTTP URL content"})); if (tgFail && u.endsWith("/"+tgFail)) return new Response(JSON.stringify({ok:false,error_code:429,description:"Too Many Requests"})); return new Response(JSON.stringify({ok:true,result:{message_id:++MID}})); }
   throw new Error("тест не має ходити в інтернет: "+u); };
 const penv={DB, BOT_TOKEN:"PUB:abc", MAIN_URL:"https://svitlo-main.test", FCM_SA:SA};
 const ctx={waitUntil:()=>{}}; penv.SELF={ fetch:(u,i)=>bot.fetch(new Request(u,i),penv,ctx) };
 const B=async(p,i={})=>bot.fetch(new Request("https://pub.test"+p,i),penv,ctx);
-const tick=async()=>{ const a=tgl.length,f=fcm.length,w=web.length,P=[]; await bot.scheduled({},penv,{waitUntil:p=>P.push(p)}); await Promise.all(P); return {tg:tgl.slice(a).filter(x=>x.m==="sendMessage"),fcm:fcm.slice(f),web:web.slice(w)}; };
+const tick=async()=>{ const a=tgl.length,f=fcm.length,w=web.length,P=[]; await bot.scheduled({},penv,{waitUntil:p=>P.push(p)}); await Promise.all(P); return {tg:tgl.slice(a).filter(x=>x.m.startsWith("send")),fcm:fcm.slice(f),web:web.slice(w)}; };
 const later=m=>{ NOW+=m*60000; };
 // люди: троє писали ботові; браузер із сповіщеннями
 const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("svitlo-pub:PUB:abc")); const SEC=[...new Uint8Array(h)].slice(0,16).map(b=>b.toString(16).padStart(2,"0")).join("");
@@ -43,6 +43,12 @@ chk("застосунок: push на тему news (усім застосунк�
 chk("браузери з увімкненими сповіщеннями — теж", T.web.length===1 && T.web[0].endsWith("/W1"));
 let sj=await (await B("/status.json")).json(); chk("/status.json для застосунку: оголошення є", sj.notice && sj.notice.id===FAKE.notice.id && sj.notice.to.join()==="bot,app,site");
 later(1); T=await tick(); chk("наступної хвилини — не повторює", !T.tg.length && !T.fcm.length && !T.web.length);
+// пересланий пост обленерго: у бот — фото з текстом
+const pic="https://raw.githubusercontent.com/o/r/main/broadcast/b1.jpg", nt=(o={})=>{ FAKE.notice={ id:NOW, text:"Знеструмлена <область>", at:NOW, until:NOW+21600000, to:["bot"], photo:pic, ...o }; later(1); };
+nt(); T=await tick(); chk("пересланий пост: усім трьом — фото з підписом", T.tg.length===3 && T.tg.every(x=>x.m==="sendPhoto" && x.b.photo===pic && x.b.parse_mode==="HTML" && x.b.caption==="📢 <b>Оголошення</b>\n\nЗнеструмлена &lt;область&gt;"), JSON.stringify(T.tg));
+tgFail="sendPhoto"; nt(); T=await tick(); tgFail=""; let left=T.tg.length; later(3); T=await tick(); chk("Telegram просить пригальмувати — потім усім те саме фото", left===1 && T.tg.length===3 && T.tg.every(x=>x.m==="sendPhoto"), left+" "+JSON.stringify(T.tg));
+tgFail="sendPhoto400"; nt(); T=await tick(); tgFail=""; later(3); const pt=[...T.tg,...(await tick()).tg].filter(x=>x.m==="sendMessage"); chk("картинка не пройшла — кожному раз лише текст", pt.map(x=>x.b.chat_id).sort().join()==="11,12,13" && /Знеструмлена/.test(pt[0].b.text), JSON.stringify(pt));
+nt({ photo:"https://evil.example/x.jpg" }); T=await tick(); chk("чужа адреса картинки — лише текст", T.tg.length===3 && T.tg.every(x=>x.m==="sendMessage"));
 // лише для сайту — ні Telegram, ні застосунку
 FAKE.notice={ id:NOW, text:"Лише для сайту", at:NOW, until:NOW+86400000, to:["site"] }; later(1); T=await tick();
 chk("оголошення лише для сайту: тільки браузерам", !T.tg.some(x=>/Оголошення/.test(x.b.text)) && !T.fcm.some(m=>m.data.kind==="news") && T.web.length===1);

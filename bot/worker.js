@@ -62,7 +62,7 @@ async function init(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS subs (chat_id INTEGER, queue TEXT, PRIMARY KEY (chat_id, queue))"),          // сповіщення: на які черги
     env.DB.prepare("CREATE TABLE IF NOT EXISTS notif (chat_id INTEGER PRIMARY KEY, warn INTEGER DEFAULT 1)"),               // попередження за 10 хв: 1 так, 0 ні
     env.DB.prepare("CREATE TABLE IF NOT EXISTS pref (chat_id INTEGER, k TEXT, v TEXT, PRIMARY KEY (chat_id, k))"),          // e — зникло/з'явилось і s — про графік (0 — ні), n — черги для сповіщень (m — мої, o — окремі), x — черги для перетинів, ui — версія меню
-    env.DB.prepare("CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id INTEGER, text TEXT, at INTEGER, claim INTEGER DEFAULT 0, tries INTEGER DEFAULT 0, mid INTEGER DEFAULT 0)"),   // черга сповіщень; mid: -1 — запам'ятати номер надісланого (voltmsg), більше 0 — видалити це повідомлення
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id INTEGER, text TEXT, at INTEGER, claim INTEGER DEFAULT 0, tries INTEGER DEFAULT 0, mid INTEGER DEFAULT 0, photo TEXT)"),   // черга сповіщень; mid: -1 — запам'ятати номер надісланого (voltmsg), більше 0 — видалити це повідомлення
     env.DB.prepare("CREATE TABLE IF NOT EXISTS voltmsg (chat_id INTEGER, mid INTEGER)"),   // надіслані попередження про напругу — щоб потім видалити
     env.DB.prepare("CREATE TABLE IF NOT EXISTS wpush (id INTEGER PRIMARY KEY AUTOINCREMENT, ep TEXT UNIQUE, p256dh TEXT, auth TEXT, queues TEXT, warn INTEGER DEFAULT 1, sched INTEGER DEFAULT 1, at INTEGER, ev INTEGER DEFAULT 1)"),   // браузери: черги «,3.2,6.1,»; ev — зникло/з'явилось
     env.DB.prepare("CREATE TABLE IF NOT EXISTS wpout (id INTEGER PRIMARY KEY AUTOINCREMENT, sid INTEGER, payload TEXT, at INTEGER, claim INTEGER DEFAULT 0, tries INTEGER DEFAULT 0)"),
@@ -72,7 +72,7 @@ async function init(env) {
   ]);
   try { await env.DB.prepare("ALTER TABLE appdev ADD COLUMN w INTEGER DEFAULT -1").run(); } catch (e) {}      // таблиця з першої версії обліку (без колонки)
   try { await env.DB.prepare("ALTER TABLE wpush ADD COLUMN ev INTEGER DEFAULT 1").run(); } catch (e) {}      // таблиця до 29.12.2026 (без колонки)
-  try { await env.DB.prepare("ALTER TABLE outbox ADD COLUMN mid INTEGER DEFAULT 0").run(); } catch (e) {}      // таблиця до 30.12.2026 (без колонки)
+  for (const c of ["mid INTEGER DEFAULT 0", "photo TEXT"]) try { await env.DB.prepare("ALTER TABLE outbox ADD COLUMN " + c).run(); } catch (e) {}      // таблиця до 30.12.2026 (без колонок)
   INIT = true;
 }
 // ---------- статистика для адмінів основного бота (лише кількості, без жодних ідентифікаторів) ----------
@@ -171,7 +171,7 @@ function opsOf(o) {
 }
 // 📢 оголошення з адмін-бота (основний бот 4.1.0+): лише коли все на місці
 const noticeOf = n => n && +n.id && typeof n.text === "string" && n.text.trim() && Array.isArray(n.to) && +n.until > 0
-  ? { id: +n.id, text: n.text.slice(0, 1500), at: +n.at || +n.id, until: +n.until, to: n.to.filter(x => x === "bot" || x === "site" || x === "app") } : null;
+  ? { id: +n.id, text: n.text.slice(0, 1500), at: +n.at || +n.id, until: +n.until, to: n.to.filter(x => x === "bot" || x === "site" || x === "app"), photo: /^https:\/\/raw\.githubusercontent\.com\//.test(n.photo) ? n.photo : undefined } : null;
 // ⚠️ підвищена напруга (основний бот 4.16.0+): { id — коли почалась, title, body } або null
 const voltOf = v => v && +v.id && typeof v.title === "string" && typeof v.body === "string" ? { id: +v.id, title: v.title.slice(0, 100), body: v.body.slice(0, 900) } : null;
 async function pull(env) {                              // запит до основного бота (≤ 10 с)
@@ -781,21 +781,24 @@ async function deliverSched(env, S, evs) {
 // Розсилка в Telegram: до 40 повідомлень за раз; більше — кличемо самого себе (SELF) ще кілька разів паралельно
 async function drain(env, max) {
   const now = Date.now();
-  const rows = (await env.DB.prepare("UPDATE outbox SET claim=?, tries=tries+1 WHERE id IN (SELECT id FROM outbox WHERE claim < ? ORDER BY id LIMIT ?) RETURNING id, chat_id, text, tries, mid").bind(now, now - 120000, max).all()).results;
-  const done = [], gone = [], back = [], keep = [];
+  const rows = (await env.DB.prepare("UPDATE outbox SET claim=?, tries=tries+1 WHERE id IN (SELECT id FROM outbox WHERE claim < ? ORDER BY id LIMIT ?) RETURNING id, chat_id, text, tries, mid, photo").bind(now, now - 120000, max).all()).results;
+  const done = [], gone = [], back = [], keep = [], plain = [];
   let stop = false, okn = 0;
   for (const r of rows) {
     if (stop) { back.push(r.id); continue; }
     const j = r.mid > 0 ? await tg(env, "deleteMessage", { chat_id: r.chat_id, message_id: r.mid }, true)
+      : r.photo ? await tg(env, "sendPhoto", { chat_id: r.chat_id, photo: r.photo, caption: r.text, parse_mode: "HTML" })
       : await tg(env, "sendMessage", { chat_id: r.chat_id, text: r.text, parse_mode: "HTML", disable_web_page_preview: true });
     if (j.ok) { done.push(r.id); if (!(r.mid > 0)) okn++; if (r.mid < 0) keep.push([r.chat_id, j.result.message_id]); }
     else if (j.timeout) { stop = true; done.push(r.id); }                                // відповіді не дочекались, але могло дійти — не дублюємо; решта наступного разу
     else if (j.error_code === 429) { stop = true; back.push(r.id); }                     // Telegram просить пригальмувати — решта наступного разу
     else if (j.error_code === 403 || /chat not found|deactivated|blocked/i.test(String(j.description || ""))) { done.push(r.id); gone.push(r.chat_id); }
+    else if (r.photo) { plain.push(r.id); back.push(r.id); }                             // картинка не пройшла — наступного разу лише текст
     else if (r.tries >= 3) done.push(r.id);
     else back.push(r.id);
   }
   const ids = l => l.join(",");
+  if (plain.length) await env.DB.prepare(`UPDATE outbox SET photo=NULL WHERE id IN (${ids(plain)})`).run();
   if (keep.length) await env.DB.prepare("INSERT INTO voltmsg(chat_id,mid) SELECT json_extract(value,'$[0]'), json_extract(value,'$[1]') FROM json_each(?)").bind(JSON.stringify(keep)).run();
   if (done.length) await env.DB.prepare(`DELETE FROM outbox WHERE id IN (${ids(done)})`).run();
   if (back.length) await env.DB.prepare(`UPDATE outbox SET claim=0 WHERE id IN (${ids(back)})`).run();
@@ -825,7 +828,7 @@ async function noticeEvents(env, S) {
   if (now - n.at > 3600000) return [];                  // давнє (бот щойно запустили) — заднім числом не розсилаємо
   const out = [], title = "📢 Світло В Славутичі";
   if (n.to.includes("bot")) {
-    await env.DB.prepare("INSERT INTO outbox(chat_id,text,at) SELECT chat_id, ?, ? FROM pub_users").bind("📢 <b>Оголошення</b>\n\n" + esc(n.text), now).run();
+    await env.DB.prepare("INSERT INTO outbox(chat_id,text,at,photo) SELECT chat_id, ?, ?, ? FROM pub_users").bind("📢 <b>Оголошення</b>\n\n" + esc(n.text), now, n.photo || null).run();
     out.push("notice:bot");
   }
   if (n.to.includes("app") && env.FCM_SA) {
