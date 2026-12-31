@@ -77,5 +77,24 @@ n0=tgl.length; later(1); T=await tick(); chk("…і більше нічого", 
 tgFail="sendMessage"; volt(1); await tick(); tgFail=""; n0=tgl.length; volt(0); T=await tick(); chk("не встигли надіслати, а вона минулась — уже не надсилаємо", !T.tg.length && !dl(n0) && !ob());
 volt(1); await tick(); want=vm(); n0=tgl.length; volt(1); T=await tick(); chk("нове попередження замість старого — старі видалено, нові надіслано", dl(n0)===want && T.tg.length===3 && vm().split(",").length===3, dl(n0)+" | "+want);
 volt(0); await tick(); FAKE.volt={ id:NOW-7200000, title:"Давнє", body:"x" }; later(1); T=await tick(); chk("давнє (понад годину, бота щойно запустили) — не розсилає", !T.tg.length && !T.fcm.length);
+// 🗓 оголошення на час (основний бот 4.18.0+: del — видалити, коли строк мине; live — які ще чинні)
+FAKE.volt=null; later(1); await tick(); await tick();
+const nm=()=>sqlite.prepare("SELECT chat_id||':'||mid x FROM nmsg ORDER BY chat_id").all().map(r=>r.x).join(), kvv=k=>(sqlite.prepare("SELECT v FROM kv WHERE k=?").get(k)||{}).v;
+const timed=(o={},ms=86400000)=>{ const n={ id:NOW, text:"Вітаємо з Новим Роком!!!", at:NOW, until:NOW+ms, to:["bot","app","site"], del:1, bare:1, ...o }; FAKE.notice=n; FAKE.live=[{id:n.id,until:n.until}]; later(1); return n; };
+let N1=timed(); T=await tick(); let sent1=nm();
+chk("на час: усім трьом — лише сам текст, без «Оголошення»; номери записано", T.tg.length===3 && T.tg.every(x=>x.b.text==="Вітаємо з Новим Роком!!!") && sent1.split(",").length===3 && !vm(), JSON.stringify(T.tg));
+chk("…застосунку й браузеру — теж", T.fcm.some(m=>m.data.kind==="news" && m.data.body==="Вітаємо з Новим Роком!!!") && T.web.length===1);
+n0=tgl.length; later(600); T=await tick(); chk("строк не минув — нічого не видаляє й не повторює", !dl(n0) && !T.tg.length);
+// посеред строку — попередження про напругу: приходить і зникає, а привітання лишається
+volt(1); await tick(); n0=tgl.length; volt(0); await tick(); chk("напруга почалась і минулась — оголошення в чатах лишилось", dl(n0).split(",").length===3 && nm()===sent1, dl(n0));
+// …і інше оголошення, після якого на сайт повертається перше
+const live1=FAKE.live; FAKE.notice={ id:NOW, text:"Пересланий пост", at:NOW, until:NOW+21600000, to:["bot"] }; later(1); T=await tick(); chk("посеред строку вийшло інше — розіслано, перше не видалено", T.tg.length===3 && nm()===sent1);
+FAKE.notice=N1; FAKE.live=live1; later(1); T=await tick(); chk("інше минуло, перше повернулося на сайт — удруге не розсилає", !T.tg.length && !T.fcm.length && !T.web.length && nm()===sent1);
+// основний бот не відповідає, а строк минув — видаляємо за часом
+n0=tgl.length; NOW=N1.until+1000; FAKE.notice=null; FAKE.live=[]; T=await tick(); chk("строк минув — видалено саме ці повідомлення, нових немає", dl(n0)===sent1 && !nm() && !ob() && !T.tg.length, dl(n0)+" | "+sent1);
+n0=tgl.length; later(1); await tick(); later(1); await tick(); chk("…і більше нічого не чекає", !dl(n0) && kvv("pub:nids")==="[]", kvv("pub:nids"));
+timed(); await tick(); sent1=nm(); n0=tgl.length; FAKE.notice=null; FAKE.live=[]; later(1); await tick(); chk("зняли раніше строку — видалено", dl(n0)===sent1 && sent1.split(",").length===3);
+later(1); await tick(); tgFail="sendMessage"; timed(); await tick(); tgFail=""; n0=tgl.length; FAKE.notice=null; FAKE.live=[]; later(3); T=await tick(); chk("не встигли надіслати, а його зняли — уже не надсилаємо", !T.tg.length && !dl(n0) && !ob());
+timed(); await tick(); sent1=nm(); n0=tgl.length; delete FAKE.live; FAKE.notice=null; later(1); await tick(); chk("основний бот без поля live (старіший) — нічого не видаляємо", !dl(n0) && nm()===sent1);
 console.log(errs.length?"\n❌ ПРОВАЛЕНО: "+errs.join("; "):"\nУСЕ ПРОЙДЕНО");
 if (errs.length) process.exit(1);
