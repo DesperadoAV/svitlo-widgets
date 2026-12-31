@@ -784,23 +784,28 @@ async function deliverSched(env, S, evs) {
 async function drain(env, max) {
   const now = Date.now();
   const rows = (await env.DB.prepare("UPDATE outbox SET claim=?, tries=tries+1 WHERE id IN (SELECT id FROM outbox WHERE claim < ? ORDER BY id LIMIT ?) RETURNING id, chat_id, text, tries, mid, photo").bind(now, now - 120000, max).all()).results;
-  const done = [], gone = [], back = [], keep = [], plain = [];
+  const done = [], gone = [], back = [], keep = [], plain = [], swap = { "#txt": [], "#cap": [] };
   let stop = false, okn = 0;
   for (const r of rows) {
     if (stop) { back.push(r.id); continue; }
-    const j = r.mid > 0 ? await tg(env, "deleteMessage", { chat_id: r.chat_id, message_id: r.mid }, true)
+    const j = r.mid > 0 && r.photo ? await tg(env, r.photo === "#cap" ? "editMessageCaption" : "editMessageText", { chat_id: r.chat_id, message_id: r.mid, [r.photo === "#cap" ? "caption" : "text"]: r.text }, true)
+      : r.mid > 0 ? await tg(env, "deleteMessage", { chat_id: r.chat_id, message_id: r.mid }, true)
       : r.photo ? await tg(env, "sendPhoto", { chat_id: r.chat_id, photo: r.photo, caption: r.text, parse_mode: "HTML" })
       : await tg(env, "sendMessage", { chat_id: r.chat_id, text: r.text, parse_mode: "HTML", disable_web_page_preview: true });
     if (j.ok) { done.push(r.id); if (!(r.mid > 0)) okn++; if (r.mid < 0) keep.push([r.chat_id, j.result.message_id, r.mid]); }
     else if (j.timeout) { stop = true; done.push(r.id); }                                // відповіді не дочекались, але могло дійти — не дублюємо; решта наступного разу
     else if (j.error_code === 429) { stop = true; back.push(r.id); }                     // Telegram просить пригальмувати — решта наступного разу
     else if (j.error_code === 403 || /chat not found|deactivated|blocked/i.test(String(j.description || ""))) { done.push(r.id); gone.push(r.chat_id); }
-    else if (r.photo) { plain.push(r.id); back.push(r.id); }                             // картинка не пройшла — наступного разу лише текст
+    else if (r.mid > 0 && r.text && !r.photo && /can't be deleted/i.test(String(j.description || ""))) swap["#txt"].push(r.id);     // оголошення старше за 48 год: видалити не можна — наступного разу міняємо текст
+    else if (r.mid > 0 && r.photo === "#txt" && /no text in the message/i.test(String(j.description || ""))) swap["#cap"].push(r.id);  // …воно з фото — підпис
+    else if (r.mid > 0 && /not modified|not found/i.test(String(j.description || ""))) done.push(r.id);
+    else if (r.photo && !(r.mid > 0)) { plain.push(r.id); back.push(r.id); }             // картинка не пройшла — наступного разу лише текст
     else if (r.tries >= 3) done.push(r.id);
     else back.push(r.id);
   }
   const ids = l => l.join(",");
   if (plain.length) await env.DB.prepare(`UPDATE outbox SET photo=NULL WHERE id IN (${ids(plain)})`).run();
+  for (const k in swap) if (swap[k].length) await env.DB.prepare(`UPDATE outbox SET photo=?, tries=0, claim=0 WHERE id IN (${ids(swap[k])})`).bind(k).run();
   const kv = keep.filter(k => k[2] === -1), kn = keep.filter(k => k[2] < -1);
   if (kv.length) await env.DB.prepare("INSERT INTO voltmsg(chat_id,mid) SELECT json_extract(value,'$[0]'), json_extract(value,'$[1]') FROM json_each(?)").bind(JSON.stringify(kv)).run();
   if (kn.length) await env.DB.prepare("INSERT INTO nmsg(chat_id,mid,nid) SELECT json_extract(value,'$[0]'), json_extract(value,'$[1]'), -json_extract(value,'$[2]') FROM json_each(?)").bind(JSON.stringify(kn)).run();
@@ -848,6 +853,8 @@ async function noticeEvents(env, S) {
 }
 // Оголошення на час (основний бот 4.18.0+): строк минув або його зняли (немає в S.live) — у Telegram видаляємо, у застосунку прибираємо сповіщення.
 // Щохвилини, доки щось лишилось: якісь повідомлення могли ще летіти. pub:nids — оголошення, повідомлення яких ще в людей.
+// Старші за 48 год Telegram видаляти не дає, а змінити — дає: замість оголошення — NOTICE_END. В outbox (mid > 0): photo "#txt" — змінити текст, "#cap" — підпис під фото.
+const NOTICE_END = "Оголошення вже не діє";
 const nids = async env => { try { const l = JSON.parse((await kvGet(env, "pub:nids")) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
 async function noticeDrop(env, S) {
   if (!S.live) return [];
@@ -856,7 +863,7 @@ async function noticeDrop(env, S) {
     if (S.live.some(x => x.id === id && x.until > now)) { left.push(id); continue; }
     if (!await env.DB.prepare("SELECT 1 FROM nmsg WHERE nid=? UNION ALL SELECT 1 FROM outbox WHERE mid=? LIMIT 1").bind(id, -id).first()) continue;
     left.push(id);
-    await env.DB.batch([env.DB.prepare("DELETE FROM outbox WHERE mid=?").bind(-id), env.DB.prepare("INSERT INTO outbox(chat_id,text,at,mid) SELECT chat_id, '', ?, mid FROM nmsg WHERE nid=?").bind(now, id), env.DB.prepare("DELETE FROM nmsg WHERE nid=?").bind(id)]);
+    await env.DB.batch([env.DB.prepare("DELETE FROM outbox WHERE mid=?").bind(-id), env.DB.prepare("INSERT INTO outbox(chat_id,text,at,mid,photo) SELECT chat_id, ?, ?, mid, ? FROM nmsg WHERE nid=?").bind(NOTICE_END, now, now - id > 2 * 86400000 ? "#txt" : null, id), env.DB.prepare("DELETE FROM nmsg WHERE nid=?").bind(id)]);
     out.push("notice:del");
   }
   if (left.length !== l.length) await kvSet(env, "pub:nids", JSON.stringify(left));

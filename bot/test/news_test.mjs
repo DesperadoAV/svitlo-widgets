@@ -12,14 +12,14 @@ const pk = Buffer.from(await crypto.subtle.exportKey("pkcs8", kp.privateKey)).to
 const SA = JSON.stringify({ type:"service_account", project_id:"svitlo-test", client_email:"bot@svitlo-test.iam.gserviceaccount.com", private_key:`-----BEGIN PRIVATE KEY-----\n${pk}\n-----END PRIVATE KEY-----\n`, token_uri:"https://oauth2.googleapis.com/token" });
 const FAKE = { v:1, today:"19.11.2026", tomorrow:"20.11.2026", kyiv_offset_min:120, map:"https://map.test/", site:"https://svitlo-main.test/",
   queues:[ {name:"3.2",state:"on",since:NOW-3600000,today:[],tomorrow:null} ], notice:null };
-let MID=0, tgFail="", tgl=[], fcm=[], web=[], LATEST={ code:126, name:"1.1.26", url:"https://github.com/DesperadoAV/svitlo-widgets/releases/download/v1.1.26/svitlo-widget.apk" }, latestHits=0;
+let MID=0, tgHook=null, tgFail="", tgl=[], fcm=[], web=[], LATEST={ code:126, name:"1.1.26", url:"https://github.com/DesperadoAV/svitlo-widgets/releases/download/v1.1.26/svitlo-widget.apk" }, latestHits=0;
 globalThis.fetch=async(u,o={})=>{ u=String(u); let b={}; try{b=JSON.parse(o.body)}catch(e){}
   if(u==="https://svitlo-main.test/api/status") return new Response(JSON.stringify({...FAKE,now:NOW}));
   if(u==="https://oauth2.googleapis.com/token") return new Response(JSON.stringify({access_token:"AT",expires_in:3599}));
   if(u.startsWith("https://fcm.googleapis.com/v1/")){ fcm.push(b.message); return new Response("{}"); }
   if(u.startsWith("https://fcm.googleapis.com/fcm/send/")){ web.push(u); return new Response("",{status:201}); }
   if(u==="https://raw.githubusercontent.com/DesperadoAV/svitlo-widgets/app-build/latest.json"){ latestHits++; return new Response(JSON.stringify(LATEST)); }
-  if(u.includes("api.telegram.org/botPUB")){ tgl.push({m:u.split("/").pop(),b}); if (tgFail==="sendPhoto400" && u.endsWith("/sendPhoto")) return new Response(JSON.stringify({ok:false,error_code:400,description:"Bad Request: failed to get HTTP URL content"})); if (tgFail && u.endsWith("/"+tgFail)) return new Response(JSON.stringify({ok:false,error_code:429,description:"Too Many Requests"})); return new Response(JSON.stringify({ok:true,result:{message_id:++MID}})); }
+  if(u.includes("api.telegram.org/botPUB")){ tgl.push({m:u.split("/").pop(),b}); const hk=tgHook&&tgHook(u.split("/").pop(),b); if (hk) return new Response(JSON.stringify({ok:false,error_code:400,description:"Bad Request: "+hk})); if (tgFail==="sendPhoto400" && u.endsWith("/sendPhoto")) return new Response(JSON.stringify({ok:false,error_code:400,description:"Bad Request: failed to get HTTP URL content"})); if (tgFail && u.endsWith("/"+tgFail)) return new Response(JSON.stringify({ok:false,error_code:429,description:"Too Many Requests"})); return new Response(JSON.stringify({ok:true,result:{message_id:++MID}})); }
   throw new Error("тест не має ходити в інтернет: "+u); };
 const penv={DB, BOT_TOKEN:"PUB:abc", MAIN_URL:"https://svitlo-main.test", FCM_SA:SA};
 const ctx={waitUntil:()=>{}}; penv.SELF={ fetch:(u,i)=>bot.fetch(new Request(u,i),penv,ctx) };
@@ -95,6 +95,15 @@ n0=tgl.length; NOW=N1.until+1000; FAKE.notice=null; FAKE.live=[]; T=await tick()
 n0=tgl.length; later(1); await tick(); later(1); await tick(); chk("…і більше нічого не чекає", !dl(n0) && kvv("pub:nids")==="[]", kvv("pub:nids"));
 timed(); await tick(); sent1=nm(); n0=tgl.length; FAKE.notice=null; FAKE.live=[]; later(1); await tick(); chk("зняли раніше строку — видалено", dl(n0)===sent1 && sent1.split(",").length===3);
 later(1); await tick(); tgFail="sendMessage"; timed(); await tick(); tgFail=""; n0=tgl.length; FAKE.notice=null; FAKE.live=[]; later(3); T=await tick(); chk("не встигли надіслати, а його зняли — уже не надсилаємо", !T.tg.length && !dl(n0) && !ob());
+// показ довше 48 год: видалити Telegram не дає — міняємо на «Оголошення вже не діє» (31.12.2026)
+later(1); await tick(); await tick();
+const END="Оголошення вже не діє", OLD="message can't be deleted for everyone", ed=(n,m="editMessageText",f="text")=>tgl.slice(n).filter(x=>x.m===m&&x.b[f]===END).map(x=>x.b.chat_id+":"+x.b.message_id).sort().join();
+const long=async(ms,o={})=>{ const N=timed(o,ms); await tick(); sent1=nm(); NOW=N.until+1000; FAKE.notice=null; FAKE.live=[]; n0=tgl.length; };
+await long(3*86400000); T=await tick(); chk("показ 3 доби: текст замінено в усіх трьох, видалити й не пробували", ed(n0)===sent1 && sent1.split(",").length===3 && !dl(n0) && !T.tg.length && !ob() && !nm(), ed(n0)+" | "+sent1);
+later(1); n0=tgl.length; await tick(); chk("…і більше нічого не чекає", tgl.length===n0 && kvv("pub:nids")==="[]", kvv("pub:nids"));
+await long(3*86400000,{photo:"https://x.test/p.jpg"}); tgHook=m=>m==="editMessageText"?"there is no text in the message to edit":""; await tick(); later(1); await tick(); chk("…з фото — замінено підпис", ed(n0,"editMessageCaption","caption")===sent1 && !ob(), JSON.stringify(tgl.slice(n0).map(x=>x.m))); tgHook=null;
+later(1); await tick(); await long(2*86400000-600000); tgHook=m=>m==="deleteMessage"?OLD:""; await tick(); const d1=dl(n0); later(1); await tick(); chk("Telegram не дав видалити — наступної хвилини змінено текст", d1===sent1 && ed(n0)===sent1 && !ob(), d1+" | "+ed(n0)); tgHook=null;
+later(1); await tick(); volt(1); await tick(); volt(0); n0=tgl.length; tgHook=m=>m==="deleteMessage"?OLD:""; for (let i=0;i<4;i++) { await tick(); later(1); } chk("попередження про напругу так не міняємо; черга не зависає", !/edit/.test(tgl.slice(n0).map(x=>x.m).join()) && !ob(), tgl.slice(n0).map(x=>x.m).join()); tgHook=null; FAKE.volt=null; later(1); await tick();
 timed(); await tick(); sent1=nm(); n0=tgl.length; delete FAKE.live; FAKE.notice=null; later(1); await tick(); chk("основний бот без поля live (старіший) — нічого не видаляємо", !dl(n0) && nm()===sent1);
 console.log(errs.length?"\n❌ ПРОВАЛЕНО: "+errs.join("; "):"\nУСЕ ПРОЙДЕНО");
 if (errs.length) process.exit(1);
