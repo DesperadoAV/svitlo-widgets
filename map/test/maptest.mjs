@@ -217,5 +217,13 @@ chk('mediadim знову надсилає дані — знову показує
 lit = await ext({ at: off + 26000, st: 'n', q: ['y', off] });
 chk('світло з\'явилось, а mediadim замовкла з «немає» — усі будинки одразу світяться', lit === 6, lit);
 EXT = null;
+// самооновлення: вкладку сховали, у цей час настав час оновлення, і за кілька секунд повернулись — раніше мапа після цього вже не оновлювалась
+const p2 = await C.newPage(); let gs = 0; p2.on('request', r => { if (r.url().includes('docs.google.com')) gs++; }); p2.on('pageerror', e => perr.push(String(e)));
+await p2.clock.install(); await p2.goto('https://map.test/'); await p2.waitForFunction(() => lastUpdate > 0 && !isUpdating);
+const hide = h => p2.evaluate(h => { Object.defineProperty(document, 'hidden', { configurable: true, value: h }); document.dispatchEvent(new Event('visibilitychange')); }, h);
+const run = async s => { for (let i = 0; i < s; i += 5) { await p2.clock.runFor(5000); await p2.waitForTimeout(20); } };
+await run(10); await hide(true); gs = 0; await run(15); chk('вкладка схована — до Google не звертаємось', gs === 0, gs);
+await hide(false); await run(300); chk('швидко повернулись — мапа далі оновлюється сама (щонайменше двічі за 5 хв)', gs >= 14, gs);
+await p2.close();
 chk('без помилок на сторінці', perr.length === 0, perr.join(' | '));
 await b.close(); console.log(errs.length ? 'ПОМИЛКИ: ' + errs.length : 'УСЕ ДОБРЕ'); process.exit(errs.length ? 1 : 0);

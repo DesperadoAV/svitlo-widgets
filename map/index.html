@@ -699,8 +699,8 @@ function applyQueue(q, rows, ext) {
 function scheduleNext(delay) {
     clearTimeout(nextTimer);
     nextTimer = setTimeout(() => {
-        // Прихована вкладка не навантажує Google. Оновимо, коли людина повернеться
-        if (!document.hidden) updateData();
+        // Прихована вкладка не навантажує Google: лише чекаємо далі. Не чекали б — після швидкого повернення (< 30 с) мапа більше не оновлювалась би
+        if (document.hidden) scheduleNext(RETRY_MS); else updateData();
     }, delay);
 }
 
